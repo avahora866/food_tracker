@@ -2,7 +2,7 @@
     <!-- Lets scheduled weight reminders survive a device reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="food_tracker"
+        android:label="Food Tracker"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -62,10 +62,7 @@ class _WeightScreenState extends State<WeightScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: theme.colorScheme.inversePrimary,
-        title: const Text('Weight'),
-      ),
+      appBar: AppBar(title: const Text('Weight')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addEntry,
         icon: const Icon(Icons.add),
