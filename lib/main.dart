@@ -6,8 +6,14 @@ import 'weight/weight_navigation.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProviderScope(child: FoodTrackerApp()));
-  await setUpWeightReminders();
+  final container = ProviderContainer();
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const FoodTrackerApp(),
+    ),
+  );
+  await startWeightReminders(container);
 }
 
 class FoodTrackerApp extends StatelessWidget {

@@ -7,7 +7,7 @@ A personal app that logs what I eat each day with a good-enough calorie and prot
 ```
 lib/
   main.dart                 app + theme
-  providers.dart            Riverpod providers (db, day, recipes, ingredients)
+  providers.dart            Riverpod providers (db, day, recipes, ingredients, weights)
   data/
     nutrition.dart          units, slots, kcal/protein maths, 3am day rollover, amount parsing
     database.dart           drift tables + queries (snapshot rule lives here)
@@ -19,6 +19,11 @@ lib/
     meals_screen.dart       recipe library
     recipe_editor_screen.dart
     ingredients_screen.dart ingredient manager / picker
+  weight/
+    weight_screen.dart      log / review / delete weight measurements
+    reminder_schedule.dart  which days get a reminder (1st of month, daily until logged)
+    weight_reminder_service.dart  local notifications
+    weight_navigation.dart  open-from-notification + reschedule on weight changes
 ```
 
 ## Commands

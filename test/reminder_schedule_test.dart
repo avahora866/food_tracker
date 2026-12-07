@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_tracker/weight/reminder_schedule.dart';
-import 'package:food_tracker/weight/weight_entry.dart';
 
 void main() {
   group('upcomingReminderDays', () {
@@ -58,8 +57,8 @@ void main() {
   });
 
   test('hasMeasurementForMonth matches year and month', () {
-    final entries = [WeightEntry(id: '1', date: DateTime(2025, 11, 5), kg: 80)];
-    expect(hasMeasurementForMonth(entries, DateTime(2026, 11, 26)), isFalse);
-    expect(hasMeasurementForMonth(entries, DateTime(2025, 11, 30)), isTrue);
+    final dates = [DateTime(2025, 11, 5)];
+    expect(hasMeasurementForMonth(dates, DateTime(2026, 11, 26)), isFalse);
+    expect(hasMeasurementForMonth(dates, DateTime(2025, 11, 30)), isTrue);
   });
 }

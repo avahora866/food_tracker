@@ -81,6 +81,14 @@ class LogLines extends Table {
   RealColumn get refProtein => real()();
 }
 
+class WeightEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Day of the measurement (local midnight).
+  DateTimeColumn get date => dateTime()();
+  RealColumn get kg => real()();
+}
+
 // ---------------------------------------------------------------- views
 
 extension IngredientNutr on Ingredient {
@@ -140,14 +148,21 @@ class DeletedEntry {
 // ---------------------------------------------------------------- database
 
 @DriftDatabase(
-  tables: [Ingredients, Recipes, RecipeLines, LogEntries, LogLines],
+  tables: [
+    Ingredients,
+    Recipes,
+    RecipeLines,
+    LogEntries,
+    LogLines,
+    WeightEntries,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'food_tracker'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -159,6 +174,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(ingredients, ingredients.lastUsedAt);
+      }
+      if (from < 4) {
+        await m.createTable(weightEntries);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -526,4 +544,30 @@ class AppDatabase extends _$AppDatabase {
     );
     await batch((b) => b.insertAll(logLines, d.lines));
   });
+
+  // ---------------------------------------------------------- weight
+
+  /// All weight measurements, newest first.
+  Stream<List<WeightEntry>> watchWeights() =>
+      (select(weightEntries)..orderBy([
+            (w) => OrderingTerm.desc(w.date),
+            (w) => OrderingTerm.desc(w.id),
+          ]))
+          .watch();
+
+  Future<int> addWeight(DateTime date, double kg) => into(
+    weightEntries,
+  ).insert(WeightEntriesCompanion.insert(date: date, kg: kg));
+
+  /// Returns the deleted row so it can be restored with [restoreWeight].
+  Future<WeightEntry> deleteWeight(int id) => transaction(() async {
+    final row = await (select(
+      weightEntries,
+    )..where((w) => w.id.equals(id))).getSingle();
+    await (delete(weightEntries)..where((w) => w.id.equals(id))).go();
+    return row;
+  });
+
+  Future<void> restoreWeight(WeightEntry row) =>
+      into(weightEntries).insert(row);
 }

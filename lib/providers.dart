@@ -20,3 +20,8 @@ final recipesProvider = StreamProvider<List<RecipeSummary>>(
 final ingredientsProvider = StreamProvider<List<Ingredient>>(
   (ref) => ref.watch(databaseProvider).watchIngredients(),
 );
+
+/// Weight measurements, newest first.
+final weightsProvider = StreamProvider<List<WeightEntry>>(
+  (ref) => ref.watch(databaseProvider).watchWeights(),
+);

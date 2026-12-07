@@ -4,7 +4,6 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'reminder_schedule.dart';
-import 'weight_entry.dart';
 
 /// Schedules the monthly "log your weight" local notifications.
 class WeightReminderService {
@@ -47,14 +46,14 @@ class WeightReminderService {
     }
   }
 
-  /// Replaces all pending reminders based on the current entries.
-  Future<void> reschedule(List<WeightEntry> entries) async {
+  /// Replaces all pending reminders based on the dates weight was measured.
+  Future<void> reschedule(Iterable<DateTime> measuredOn) async {
     await _plugin.cancelAllPendingNotifications();
 
     final now = DateTime.now();
     final days = upcomingReminderDays(
       now: now,
-      measuredThisMonth: hasMeasurementForMonth(entries, now),
+      measuredThisMonth: hasMeasurementForMonth(measuredOn, now),
     );
 
     const details = NotificationDetails(

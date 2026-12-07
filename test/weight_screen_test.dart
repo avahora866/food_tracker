@@ -1,25 +1,32 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:food_tracker/weight/weight_entry.dart';
-import 'package:food_tracker/weight/weight_repository.dart';
+import 'package:food_tracker/data/database.dart';
+import 'package:food_tracker/providers.dart';
 import 'package:food_tracker/weight/weight_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late AppDatabase db;
 
-  testWidgets('logging a weight saves it, hides the banner and notifies', (
-    tester,
-  ) async {
-    List<WeightEntry>? changed;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: WeightScreen(
-          repository: WeightRepository(),
-          onChanged: (e) => changed = e,
-        ),
+  setUp(() {
+    db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
       ),
     );
+  });
+  tearDown(() => db.close());
+
+  Widget app() => ProviderScope(
+    overrides: [databaseProvider.overrideWithValue(db)],
+    child: const MaterialApp(home: WeightScreen()),
+  );
+
+  testWidgets('logging a weight saves it and hides the banner', (tester) async {
+    await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 
     expect(find.textContaining('No weigh-in yet'), findsOneWidget);
@@ -33,18 +40,30 @@ void main() {
 
     expect(find.text('72.4 kg'), findsOneWidget);
     expect(find.textContaining('No weigh-in yet'), findsNothing);
-    expect(changed, hasLength(1));
-    expect((await WeightRepository().load()).single.kg, 72.4);
+    final saved = await tester.runAsync(() => db.watchWeights().first);
+    expect(saved!.single.kg, 72.4);
   });
 
-  testWidgets('shows change from the previous entry', (tester) async {
-    final repo = WeightRepository();
-    await repo.add(WeightEntry(id: 'a', date: DateTime(2026, 1, 1), kg: 80));
-    await repo.add(WeightEntry(id: 'b', date: DateTime(2026, 2, 1), kg: 78.5));
+  testWidgets('shows change from the previous entry; delete and undo', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db.addWeight(DateTime(2026, 1, 1), 80);
+      await db.addWeight(DateTime(2026, 2, 1), 78.5);
+    });
 
-    await tester.pumpWidget(MaterialApp(home: WeightScreen(repository: repo)));
+    await tester.pumpWidget(app());
     await tester.pumpAndSettle();
+    expect(find.text('-1.5 kg'), findsOneWidget);
 
+    await tester.drag(find.text('78.5 kg'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('78.5 kg'), findsNothing);
+    expect(find.text('Deleted 78.5 kg'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('78.5 kg'), findsOneWidget);
     expect(find.text('-1.5 kg'), findsOneWidget);
   });
 }

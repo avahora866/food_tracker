@@ -37,3 +37,7 @@ List<DateTime> upcomingReminderDays({
       DateTime(start.year, start.month, start.day + i, hour),
   ];
 }
+
+/// Whether any of [dates] falls in the same calendar month as [now].
+bool hasMeasurementForMonth(Iterable<DateTime> dates, DateTime now) =>
+    dates.any((d) => d.year == now.year && d.month == now.month);

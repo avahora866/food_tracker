@@ -1,70 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'weight_entry.dart';
-import 'weight_repository.dart';
+import '../providers.dart';
+import 'reminder_schedule.dart';
 
 /// Screen for logging and reviewing weight measurements.
-class WeightScreen extends StatefulWidget {
-  const WeightScreen({super.key, required this.repository, this.onChanged});
-
-  final WeightRepository repository;
-
-  /// Called with the full list after an entry is added or deleted, so
-  /// reminders can be rescheduled.
-  final void Function(List<WeightEntry> entries)? onChanged;
+class WeightScreen extends ConsumerWidget {
+  const WeightScreen({super.key});
 
   @override
-  State<WeightScreen> createState() => _WeightScreenState();
-}
-
-class _WeightScreenState extends State<WeightScreen> {
-  List<WeightEntry>? _entries;
-
-  @override
-  void initState() {
-    super.initState();
-    _reload();
-  }
-
-  Future<void> _reload({bool notify = false}) async {
-    final entries = await widget.repository.load();
-    if (!mounted) return;
-    setState(() => _entries = entries);
-    if (notify) widget.onChanged?.call(entries);
-  }
-
-  Future<void> _addEntry() async {
-    final result = await showDialog<(double, DateTime)>(
-      context: context,
-      builder: (_) => const _AddWeightDialog(),
-    );
-    if (result == null) return;
-    final (kg, date) = result;
-    await widget.repository.add(
-      WeightEntry(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        date: date,
-        kg: kg,
-      ),
-    );
-    await _reload(notify: true);
-  }
-
-  Future<void> _delete(WeightEntry entry) async {
-    await widget.repository.delete(entry.id);
-    await _reload(notify: true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final entries = _entries;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final db = ref.read(databaseProvider);
+    final entries = ref.watch(weightsProvider).value;
     final loc = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
+
+    Future<void> add() async {
+      final result = await showDialog<(double, DateTime)>(
+        context: context,
+        builder: (_) => const _AddWeightDialog(),
+      );
+      if (result == null) return;
+      final (kg, date) = result;
+      await db.addWeight(date, kg);
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Weight')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addEntry,
+        onPressed: add,
         icon: const Icon(Icons.add),
         label: const Text('Log weight'),
       ),
@@ -73,7 +37,10 @@ class _WeightScreenState extends State<WeightScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 96),
               children: [
-                if (!hasMeasurementForMonth(entries, DateTime.now()))
+                if (!hasMeasurementForMonth(
+                  entries.map((e) => e.date),
+                  DateTime.now(),
+                ))
                   Card(
                     margin: const EdgeInsets.all(16),
                     color: theme.colorScheme.secondaryContainer,
@@ -100,10 +67,24 @@ class _WeightScreenState extends State<WeightScreen> {
                     background: Container(
                       color: theme.colorScheme.errorContainer,
                       alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: const Icon(Icons.delete),
+                      padding: const EdgeInsets.only(right: 24),
+                      child: const Icon(Icons.delete_outline),
                     ),
-                    onDismissed: (_) => _delete(e),
+                    onDismissed: (_) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final deleted = await db.deleteWeight(e.id);
+                      messenger
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('Deleted ${_fmt(e.kg)} kg'),
+                            action: SnackBarAction(
+                              label: 'Undo',
+                              onPressed: () => db.restoreWeight(deleted),
+                            ),
+                          ),
+                        );
+                    },
                     child: ListTile(
                       title: Text('${_fmt(e.kg)} kg'),
                       subtitle: Text(loc.formatMediumDate(e.date)),
