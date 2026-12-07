@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.food_tracker"
-    compileSdk = maxOf(flutter.compileSdkVersion, 37)
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
