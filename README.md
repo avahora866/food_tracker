@@ -41,3 +41,34 @@ After changing tables in `lib/data/database.dart`, regenerate and bump `schemaVe
 ```bash
 dart run build_runner build
 ```
+
+## Release signing
+
+Android only installs an update if it's signed with the same key as the installed app, so release builds use one permanent key. It's the debug key Flutter generated on my PC, because the app on my phone was already signed with it (switching keys would mean uninstalling and losing data).
+
+The key is never committed (`android/.gitignore` covers it). To set it up on a machine:
+
+1. Copy the keystore into `android/`. On Windows:
+
+   ```powershell
+   Copy-Item "$env:USERPROFILE\.android\debug.keystore" android\release.keystore
+   ```
+
+2. Create `android/key.properties`:
+
+   ```properties
+   storeFile=release.keystore
+   storePassword=android
+   keyAlias=androiddebugkey
+   keyPassword=android
+   ```
+
+3. Build:
+
+   ```bash
+   flutter build apk
+   ```
+
+Without `key.properties`, release builds fall back to that machine's own debug key. Those APKs won't update the app on my phone unless that debug key is this same one.
+
+**Back up `release.keystore` somewhere outside the PC** (cloud drive, password manager). If it's lost, the next APK can't update the installed app.
