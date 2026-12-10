@@ -2,8 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'screens/today_screen.dart';
+import 'weight/weight_navigation.dart';
 
-void main() => runApp(const ProviderScope(child: FoodTrackerApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final container = ProviderContainer();
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const FoodTrackerApp(),
+    ),
+  );
+  await startWeightReminders(container);
+}
 
 class FoodTrackerApp extends StatelessWidget {
   const FoodTrackerApp({super.key});
@@ -15,6 +26,7 @@ class FoodTrackerApp extends StatelessWidget {
       visualDensity: VisualDensity.compact,
     );
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Food Tracker',
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),

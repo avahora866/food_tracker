@@ -8,6 +8,7 @@ import 'add_meal_sheet.dart';
 import 'common.dart';
 import 'edit_entry_screen.dart';
 import 'meals_screen.dart';
+import '../weight/weight_navigation.dart';
 
 /// Home: one page per logical day, swipe or use the arrows to move.
 class TodayScreen extends StatefulWidget {
@@ -71,6 +72,11 @@ class _TodayScreenState extends State<TodayScreen> {
               context,
               MaterialPageRoute(builder: (_) => const MealsScreen()),
             ),
+          ),
+          const IconButton(
+            tooltip: 'Weight',
+            icon: Icon(Icons.monitor_weight_outlined),
+            onPressed: openWeightScreen,
           ),
         ],
       ),
