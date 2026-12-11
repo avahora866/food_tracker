@@ -12,17 +12,40 @@ import '../weight/weight_navigation.dart';
 
 /// Home: one page per logical day, swipe or use the arrows to move.
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({super.key, this.now = DateTime.now});
+
+  /// Clock, replaceable in tests.
+  final DateTime Function() now;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
-class _TodayScreenState extends State<TodayScreen> {
+class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   static const _todayPage = 100000;
   final _pages = PageController(initialPage: _todayPage);
-  final _today = logicalDay(DateTime.now());
+  late DateTime _today = logicalDay(widget.now());
   int _page = _todayPage;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// The app can sit in the background past 3am. When it comes back, move
+  /// "Today" to the new logical day so meals aren't logged to yesterday.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final today = logicalDay(widget.now());
+    if (today == _today) return;
+    setState(() {
+      _today = today;
+      _page = _todayPage;
+    });
+    if (_pages.hasClients) _pages.jumpToPage(_todayPage);
+  }
 
   DateTime _dayAt(int page) =>
       DateTime(_today.year, _today.month, _today.day + page - _todayPage);
@@ -42,6 +65,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pages.dispose();
     super.dispose();
   }

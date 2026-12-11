@@ -146,7 +146,7 @@ class _AddWeightDialogState extends State<_AddWeightDialog> {
 
   void _submit() {
     final value = double.tryParse(_controller.text.trim().replaceAll(',', '.'));
-    if (value == null || value <= 0) {
+    if (value == null || !value.isFinite || value <= 0) {
       setState(() => _error = 'Enter a valid weight');
       return;
     }
