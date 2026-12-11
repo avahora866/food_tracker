@@ -6,7 +6,8 @@ import '../data/database.dart';
 import '../providers.dart';
 import 'common.dart';
 
-/// Ingredient manager. With [pick], tapping an ingredient returns it.
+/// Ingredient manager. With [pick], tapping an ingredient returns it, and so
+/// does creating a new one.
 class IngredientsScreen extends ConsumerStatefulWidget {
   const IngredientsScreen({super.key, this.pick = false});
 
@@ -24,7 +25,15 @@ class _IngredientsScreenState extends ConsumerState<IngredientsScreen> {
       context: context,
       builder: (_) => _IngredientDialog(initial: ing),
     );
-    if (c != null) await ref.read(databaseProvider).saveIngredient(c);
+    if (c == null) return;
+    final db = ref.read(databaseProvider);
+    final id = await db.saveIngredient(c);
+    if (widget.pick && ing == null && mounted) {
+      final created = await (db.select(
+        db.ingredients,
+      )..where((i) => i.id.equals(id))).getSingle();
+      if (mounted) Navigator.pop(context, created);
+    }
   }
 
   @override
@@ -40,7 +49,7 @@ class _IngredientsScreenState extends ConsumerState<IngredientsScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'New ingredient',
-        onPressed: _edit,
+        onPressed: () => _edit(),
         child: const Icon(Icons.add),
       ),
       body: Column(
@@ -114,6 +123,17 @@ class _IngredientDialogState extends State<_IngredientDialog> {
         : formatAmount(widget.initial!.refProtein),
   );
 
+  /// Shown under each field after a Save that couldn't go through.
+  String? _nameError, _refError, _kcalError, _proteinError;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _ref, _kcal, _protein]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
   void _submit() {
     final name = _name.text.trim();
     final ref = parseAmount(_ref.text);
@@ -121,6 +141,12 @@ class _IngredientDialogState extends State<_IngredientDialog> {
     final protein = _protein.text.trim().isEmpty
         ? 0.0
         : parseAmount(_protein.text);
+    setState(() {
+      _nameError = name.isEmpty ? 'Enter a name' : null;
+      _refError = (ref == null || ref == 0) ? 'Enter an amount' : null;
+      _kcalError = kcal == null ? 'Enter a number' : null;
+      _proteinError = protein == null ? 'Enter a number or leave empty' : null;
+    });
     if (name.isEmpty ||
         ref == null ||
         ref == 0 ||
@@ -157,7 +183,10 @@ class _IngredientDialogState extends State<_IngredientDialog> {
               controller: _name,
               autofocus: widget.initial == null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: InputDecoration(
+                labelText: 'Name',
+                errorText: _nameError,
+              ),
             ),
             const SizedBox(height: 8),
             Row(
@@ -166,7 +195,10 @@ class _IngredientDialogState extends State<_IngredientDialog> {
                   child: TextField(
                     controller: _ref,
                     keyboardType: numeric,
-                    decoration: const InputDecoration(labelText: 'Per'),
+                    decoration: InputDecoration(
+                      labelText: 'Per',
+                      errorText: _refError,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -186,12 +218,18 @@ class _IngredientDialogState extends State<_IngredientDialog> {
             TextField(
               controller: _kcal,
               keyboardType: numeric,
-              decoration: const InputDecoration(labelText: 'kcal'),
+              decoration: InputDecoration(
+                labelText: 'kcal',
+                errorText: _kcalError,
+              ),
             ),
             TextField(
               controller: _protein,
               keyboardType: numeric,
-              decoration: const InputDecoration(labelText: 'Protein, g'),
+              decoration: InputDecoration(
+                labelText: 'Protein, g',
+                errorText: _proteinError,
+              ),
               onSubmitted: (_) => _submit(),
             ),
           ],

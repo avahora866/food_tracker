@@ -93,53 +93,72 @@ Future<QuickValues?> showQuickAddDialog(
   );
   const numeric = TextInputType.numberWithOptions(decimal: true);
 
+  String? kcalError, proteinError, nameError;
+
   return showDialog<QuickValues>(
     context: context,
-    builder: (ctx) {
-      void submit() {
-        final n = name.text.trim();
-        final k = parseAmount(kcal.text);
-        final p = protein.text.trim().isEmpty
-            ? null
-            : parseAmount(protein.text);
-        if (n.isEmpty || k == null) return;
-        Navigator.pop(ctx, (name: n, kcal: k, protein: p));
-      }
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        void submit() {
+          final n = name.text.trim();
+          final k = parseAmount(kcal.text);
+          final p = protein.text.trim().isEmpty
+              ? null
+              : parseAmount(protein.text);
+          final badProtein = protein.text.trim().isNotEmpty && p == null;
+          setState(() {
+            nameError = n.isEmpty ? 'Enter a name' : null;
+            kcalError = k == null ? 'Enter a number' : null;
+            proteinError = badProtein ? 'Enter a number or leave empty' : null;
+          });
+          if (n.isEmpty || k == null || badProtein) return;
+          Navigator.pop(ctx, (name: n, kcal: k, protein: p));
+        }
 
-      return AlertDialog(
-        title: Text(initial == null ? 'Quick add' : 'Edit quick add'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              autofocus: initial == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Name'),
+        return AlertDialog(
+          title: Text(initial == null ? 'Quick add' : 'Edit quick add'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  autofocus: initial == null,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: 'Name',
+                    errorText: nameError,
+                  ),
+                ),
+                TextField(
+                  controller: kcal,
+                  keyboardType: numeric,
+                  decoration: InputDecoration(
+                    labelText: 'kcal',
+                    errorText: kcalError,
+                  ),
+                ),
+                TextField(
+                  controller: protein,
+                  keyboardType: numeric,
+                  decoration: InputDecoration(
+                    labelText: 'Protein, g (optional)',
+                    errorText: proteinError,
+                  ),
+                  onSubmitted: (_) => submit(),
+                ),
+              ],
             ),
-            TextField(
-              controller: kcal,
-              keyboardType: numeric,
-              decoration: const InputDecoration(labelText: 'kcal'),
-            ),
-            TextField(
-              controller: protein,
-              keyboardType: numeric,
-              decoration: const InputDecoration(
-                labelText: 'Protein, g (optional)',
-              ),
-              onSubmitted: (_) => submit(),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
           ),
-          FilledButton(onPressed: submit, child: const Text('Save')),
-        ],
-      );
-    },
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: submit, child: const Text('Save')),
+          ],
+        );
+      },
+    ),
   );
 }
