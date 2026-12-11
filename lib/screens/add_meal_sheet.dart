@@ -34,6 +34,21 @@ class _AddMealSheet extends ConsumerStatefulWidget {
 class _AddMealSheetState extends ConsumerState<_AddMealSheet> {
   String _query = '';
 
+  /// Set while an add is running, so a double tap logs once.
+  bool _busy = false;
+
+  /// Runs [add] once, then closes the sheet if it logged something.
+  Future<void> _addAndClose(Future<bool> Function() add) async {
+    if (_busy) return;
+    _busy = true;
+    final nav = Navigator.of(context);
+    try {
+      if (await add() && mounted) nav.pop();
+    } finally {
+      _busy = false;
+    }
+  }
+
   /// This slot's meals first, then most recently used, then by name.
   List<_Pickable> _sorted(List<_Pickable> all) {
     final q = _query.toLowerCase();
@@ -75,70 +90,82 @@ class _AddMealSheetState extends ConsumerState<_AddMealSheet> {
           ),
     ]);
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Add to ${widget.slot.label}',
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-            ),
-            onChanged: (s) => setState(() => _query = s),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.bolt_outlined),
-          title: const Text('Quick add'),
-          onTap: () async {
-            final nav = Navigator.of(context);
-            final v = await showQuickAddDialog(context);
-            if (v == null) return;
-            await db.addQuick(
-              widget.day,
-              widget.slot,
-              name: v.name,
-              kcal: v.kcal,
-              protein: v.protein,
-            );
-            nav.pop();
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.add),
-          title: const Text('New meal'),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => RecipeEditorScreen(defaultSlot: widget.slot),
+    return Padding(
+      // Keep the list above the keyboard while searching.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: 'Add to ${widget.slot.label}',
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+              ),
+              onChanged: (s) => setState(() => _query = s),
             ),
           ),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: ListView(
-            children: [
-              for (final p in items)
-                ListTile(
-                  title: Text(p.name),
-                  subtitle: p.unit == null
-                      ? null
-                      : Text('1 ${p.unit!.name}', style: mutedStyle(context)),
-                  trailing: Text(
-                    '${p.kcal.round()} kcal',
-                    style: mutedStyle(context),
-                  ),
-                  onTap: () async {
-                    final nav = Navigator.of(context);
-                    await p.add();
-                    nav.pop();
-                  },
+          ListTile(
+            leading: const Icon(Icons.bolt_outlined),
+            title: const Text('Quick add'),
+            onTap: () => _addAndClose(() async {
+              final v = await showQuickAddDialog(context);
+              if (v == null) return false;
+              await db.addQuick(
+                widget.day,
+                widget.slot,
+                name: v.name,
+                kcal: v.kcal,
+                protein: v.protein,
+              );
+              return true;
+            }),
+          ),
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: const Text('New meal'),
+            subtitle: Text(
+              'Saved to My meals and added to ${widget.slot.label}',
+              style: mutedStyle(context),
+            ),
+            // A meal made from here is logged straight away.
+            onTap: () => _addAndClose(() async {
+              final id = await Navigator.push<int>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => RecipeEditorScreen(defaultSlot: widget.slot),
                 ),
-            ],
+              );
+              if (id == null) return false;
+              await db.addRecipeToDay(id, widget.day, widget.slot);
+              return true;
+            }),
           ),
-        ),
-      ],
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final p in items)
+                  ListTile(
+                    title: Text(p.name),
+                    subtitle: p.unit == null
+                        ? null
+                        : Text('1 ${p.unit!.name}', style: mutedStyle(context)),
+                    trailing: Text(
+                      '${p.kcal.round()} kcal',
+                      style: mutedStyle(context),
+                    ),
+                    onTap: () => _addAndClose(() async {
+                      await p.add();
+                      return true;
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

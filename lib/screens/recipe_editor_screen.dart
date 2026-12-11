@@ -17,6 +17,7 @@ class _Line {
 }
 
 /// Create or edit a saved meal. Saving never changes existing log entries.
+/// Pops with the saved recipe's id, or null if nothing was saved.
 class RecipeEditorScreen extends ConsumerStatefulWidget {
   const RecipeEditorScreen({super.key, this.recipeId, this.defaultSlot});
 
@@ -32,6 +33,10 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
   Slot? _slot;
   final List<_Line> _lines = [];
   bool _loaded = false;
+  bool _saving = false;
+
+  /// Set once the user changes anything, so leaving can ask first.
+  bool _dirty = false;
 
   AppDatabase get _db => ref.read(databaseProvider);
 
@@ -68,23 +73,80 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
       context,
       MaterialPageRoute(builder: (_) => const IngredientsScreen(pick: true)),
     );
-    if (ing != null) setState(() => _lines.add(_Line(ing, ing.refAmount)));
+    if (ing != null) {
+      setState(() {
+        _lines.add(_Line(ing, ing.refAmount));
+        _dirty = true;
+      });
+    }
   }
 
-  Future<void> _save() async {
+  /// Returns false, after saying why, if the meal can't be saved yet.
+  Future<bool> _save() async {
+    if (_saving) return false;
     final name = _name.text.trim();
-    if (name.isEmpty) return showMessage(context, 'Give the meal a name');
-    if (_lines.any((l) => parseAmount(l.controller.text) == null)) {
-      return showMessage(context, 'Check the amounts');
+    if (name.isEmpty) {
+      showMessage(context, 'Give the meal a name');
+      return false;
     }
+    if (_lines.isEmpty) {
+      showMessage(context, 'Add at least one ingredient');
+      return false;
+    }
+    final amounts = [for (final l in _lines) parseAmount(l.controller.text)];
+    if (amounts.any((a) => a == null || a <= 0)) {
+      showMessage(context, 'Check the amounts');
+      return false;
+    }
+    _saving = true;
     final nav = Navigator.of(context);
-    await _db.saveRecipe(
-      id: widget.recipeId,
-      name: name,
-      defaultSlot: _slot,
-      lines: [for (final l in _lines) (l.ingredient.id, l.amount)],
+    try {
+      final id = await _db.saveRecipe(
+        id: widget.recipeId,
+        name: name,
+        defaultSlot: _slot,
+        lines: [
+          for (var i = 0; i < _lines.length; i++)
+            (_lines[i].ingredient.id, amounts[i]!),
+        ],
+      );
+      _dirty = false;
+      nav.pop(id);
+      return true;
+    } finally {
+      _saving = false;
+    }
+  }
+
+  /// Back with unsaved changes: save, discard or keep editing.
+  Future<void> _confirmLeave() async {
+    final choice = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save changes?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Discard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
     );
-    nav.pop();
+    if (!mounted || choice == null) return;
+    if (choice) {
+      await _save();
+    } else {
+      setState(() => _dirty = false);
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -92,79 +154,89 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
     if (!_loaded) return const Scaffold();
     final total = _lines.map((l) => l.ingredient.nutrFor(l.amount)).sum;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.recipeId == null ? 'New meal' : 'Edit meal'),
-        actions: [
-          IconButton(
-            tooltip: 'Save',
-            icon: const Icon(Icons.check),
-            onPressed: _save,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: _name,
-              autofocus: widget.recipeId == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final s in Slot.values)
-                  ChoiceChip(
-                    label: Text(s.label),
-                    selected: _slot == s,
-                    onSelected: (on) => setState(() => _slot = on ? s : null),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              total.label,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          for (final l in _lines)
-            ListTile(
-              title: Text(l.ingredient.name),
-              subtitle: Text(
-                l.ingredient.nutrFor(l.amount).label,
-                style: mutedStyle(context),
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.recipeId == null ? 'New meal' : 'Edit meal'),
+          actions: [TextButton(onPressed: _save, child: const Text('Save'))],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: _name,
+                autofocus: widget.recipeId == null,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Name'),
+                onChanged: (_) => _dirty = true,
               ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Wrap(
+                spacing: 8,
                 children: [
-                  AmountField(
-                    controller: l.controller,
-                    unit: l.ingredient.unit,
-                    onChanged: (v) => setState(() => l.amount = v),
-                  ),
-                  IconButton(
-                    tooltip: 'Remove',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => _lines.remove(l)),
-                  ),
+                  for (final s in Slot.values)
+                    ChoiceChip(
+                      label: Text(s.label),
+                      selected: _slot == s,
+                      onSelected: (on) => setState(() {
+                        _slot = on ? s : null;
+                        _dirty = true;
+                      }),
+                    ),
                 ],
               ),
             ),
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: const Text('Add ingredient'),
-            onTap: _addIngredient,
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                total.label,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            for (final l in _lines)
+              ListTile(
+                title: Text(l.ingredient.name),
+                subtitle: Text(
+                  l.ingredient.nutrFor(l.amount).label,
+                  style: mutedStyle(context),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AmountField(
+                      controller: l.controller,
+                      unit: l.ingredient.unit,
+                      onChanged: (v) => setState(() {
+                        l.amount = v;
+                        _dirty = true;
+                      }),
+                    ),
+                    IconButton(
+                      tooltip: 'Remove',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() {
+                        _lines.remove(l);
+                        _dirty = true;
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            ListTile(
+              leading: const Icon(Icons.add),
+              title: const Text('Add ingredient'),
+              onTap: _addIngredient,
+            ),
+          ],
+        ),
       ),
     );
   }
