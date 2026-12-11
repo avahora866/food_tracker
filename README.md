@@ -1,12 +1,30 @@
 # Food Tracker
 
-A personal app that logs what I eat each day with a good-enough calorie and protein estimate. Nothing else.
+A personal Android app that logs what I eat each day with a good-enough calorie and protein estimate. Nothing else. It's built for one person on one phone: there are no accounts and no sync, and all data stays in a local SQLite database.
+
+## Features
+
+- **Day view.** One page per day with Breakfast, Lunch, Dinner and Snack sections, a kcal and protein total per section and for the day. Swipe or use the arrows to change day; tap the title to jump back to today. A day runs from 3am to 3am, so a 1:30am snack counts for the day before. If the app was left in the background past 3am, "Today" moves on when you return to it.
+- **Adding food.** Tap a section to open a searchable picker. It lists saved meals (that section's meals first, then most recently used) and ingredients measured in pieces or cups, which log one at a time. From the same sheet you can make a **Quick add** (name, kcal, optional protein) or a **New meal**, which is saved to My meals and logged straight away.
+- **Logged meals are copies.** Logging a meal copies its ingredients and their current values into the day. Editing the meal or an ingredient later never changes past days.
+- **Editing a day's copy.** Change amounts (saved as you type), add or remove ingredients, multiply by a servings factor, reset to the saved meal, or save the copy as a new meal. Entries that differ from what was logged are marked "edited". Swipe left to delete, with Undo.
+- **My meals.** Create, edit, duplicate and delete saved meals, each with an optional default section. Leaving the editor with unsaved changes asks first.
+- **Ingredients.** kcal and protein per reference amount, in g, ml, piece, cup, tbsp or tsp. Deleting an ingredient only hides it, so meals that use it keep working.
+- **Amounts** accept decimals with a dot or comma, and fractions such as `1/3` or `1 1/2`.
+- **Weight.** Log weight in kg for any past date, see the change from the previous entry, and swipe to delete with Undo. A local notification at 9am on the 1st of each month, repeated daily until that month has a weigh-in, reminds you to log one. Tapping it opens the weight screen.
+
+## Tech stack
+
+- Flutter (Dart SDK `^3.12.2`; developed on Flutter 3.44), Android only
+- [drift](https://pub.dev/packages/drift) for the SQLite database (schema version 4, with migrations)
+- [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) for state
+- [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications), `timezone` and `flutter_timezone` for weight reminders
 
 ## Layout
 
 ```
 lib/
-  main.dart                 app + theme
+  main.dart                 app + theme, starts weight reminders
   providers.dart            Riverpod providers (db, day, recipes, ingredients, weights)
   data/
     nutrition.dart          units, slots, kcal/protein maths, 3am day rollover, amount parsing
@@ -19,21 +37,26 @@ lib/
     meals_screen.dart       recipe library
     recipe_editor_screen.dart
     ingredients_screen.dart ingredient manager / picker
+    common.dart             shared widgets and dialogs (amount field, quick add)
   weight/
     weight_screen.dart      log / review / delete weight measurements
     reminder_schedule.dart  which days get a reminder (1st of month, daily until logged)
     weight_reminder_service.dart  local notifications
     weight_navigation.dart  open-from-notification + reschedule on weight changes
+test/                       unit, database and widget tests (in-memory database)
+tool/generate_icon.py       regenerates the launcher icons (needs Pillow)
 ```
 
-## Commands
+## Setup and running
+
+You need the Flutter SDK (3.44 or later) and an Android device or emulator. There are no environment variables or API keys.
+
+```bash
+flutter pub get
+```
 
 ```bash
 flutter run
-```
-
-```bash
-flutter test
 ```
 
 After changing tables in `lib/data/database.dart`, regenerate and bump `schemaVersion` with a migration:
@@ -41,6 +64,18 @@ After changing tables in `lib/data/database.dart`, regenerate and bump `schemaVe
 ```bash
 dart run build_runner build
 ```
+
+## Tests
+
+```bash
+flutter test
+```
+
+```bash
+flutter analyze
+```
+
+The tests use an in-memory database, so they need no device.
 
 ## Release signing
 
@@ -72,3 +107,13 @@ The key is never committed (`android/.gitignore` covers it). To set it up on a m
 Without `key.properties`, release builds fall back to that machine's own debug key. Those APKs won't update the app on my phone unless that debug key is this same one.
 
 **Back up `release.keystore` somewhere outside the PC** (cloud drive, password manager). If it's lost, the next APK can't update the installed app.
+
+## Known limitations
+
+- Android only; there is no iOS, web or desktop project.
+- No backup, export or sync. Uninstalling the app deletes all data.
+- "Today" moves to the new day when the app is opened or brought back to the front, not while it stays open on screen past 3am.
+- Deleting a meal from My meals happens immediately, with no confirmation or undo. Past days keep their copies.
+- Deleted (hidden) ingredients can't be brought back from the app.
+- Changing an ingredient's unit changes how amounts in saved meals that use it are read (past days are unaffected).
+- Weight dates are stored as local midnight, so changing time zone may show a measurement on the neighbouring day.
