@@ -164,4 +164,74 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('undo after the meal was deleted restores the entry unlinked', () async {
+    final id = await db.addRecipeToDay(oatmeal, day, Slot.breakfast);
+    final d = await db.deleteEntry(id);
+    await db.deleteRecipe(oatmeal);
+    await db.restoreEntry(d);
+    final e = await only();
+    expect(e.entry.sourceRecipeId, isNull);
+    expect(e.lines, hasLength(2));
+    expect(e.total.kcal, closeTo(216.7, 0.01));
+  });
+
+  test('archived ingredients are hidden but still count in recipes', () async {
+    await db.archiveIngredient(milk);
+    final names = (await db.watchIngredients().first).map((i) => i.name);
+    expect(names, ['Oats']);
+    final recipe = (await db.watchRecipes().first).single;
+    expect(recipe.total.kcal, closeTo(216.7, 0.01));
+    await db.addRecipeToDay(oatmeal, day, Slot.breakfast);
+    expect((await only()).lines, hasLength(2));
+  });
+
+  test('editing an ingredient keeps when it was last used', () async {
+    final latte = await db.saveIngredient(
+      IngredientsCompanion.insert(
+        name: 'Latte',
+        unit: Unit.piece,
+        refAmount: 1,
+        refKcal: 190,
+      ),
+    );
+    await db.addIngredientToDay(latte, day, Slot.snack);
+    await db.saveIngredient(
+      IngredientsCompanion(
+        id: Value(latte),
+        name: const Value('Oat latte'),
+        unit: const Value(Unit.piece),
+        refAmount: const Value(1),
+        refKcal: const Value(150),
+        refProtein: const Value(3),
+      ),
+    );
+    final edited = (await db.watchIngredients().first).firstWhere(
+      (i) => i.id == latte,
+    );
+    expect(edited.name, 'Oat latte');
+    expect(edited.refKcal, 150);
+    expect(edited.lastUsedAt, isNotNull);
+  });
+
+  test('duplicating a meal copies its lines under a new name', () async {
+    final copy = await db.duplicateRecipe(oatmeal);
+    expect((await db.getRecipe(copy)).name, 'Oatmeal (copy)');
+    final items = await db.recipeItems(copy);
+    expect(
+      [for (final i in items) (i.ingredient.id, i.amount)],
+      [(oats, 30.0), (milk, 200.0)],
+    );
+  });
+
+  test('a quick add can be edited, and its protein is optional', () async {
+    final id = await db.addQuick(day, Slot.lunch, name: 'Soup', kcal: 300);
+    expect((await only()).total.protein, 0);
+    await db.updateQuick(id, name: 'Lentil soup', kcal: 320, protein: 18);
+    final e = await only();
+    expect(e.entry.name, 'Lentil soup');
+    expect(e.total.kcal, 320);
+    expect(e.total.protein, 18);
+    expect(e.isQuick, isTrue);
+  });
 }

@@ -91,6 +91,11 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _saveAsRecipe() async {
+    // Same rule as the meal editor: a meal needs at least one ingredient.
+    if (_lines.isEmpty) {
+      showMessage(context, 'Add at least one ingredient');
+      return;
+    }
     final name = await promptText(
       context,
       title: 'Save as new meal',

@@ -174,7 +174,10 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
                 autofocus: widget.recipeId == null,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(labelText: 'Name'),
-                onChanged: (_) => _dirty = true,
+                // setState so the back button's PopScope sees the change.
+                onChanged: (_) {
+                  if (!_dirty) setState(() => _dirty = true);
+                },
               ),
             ),
             Padding(
