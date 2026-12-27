@@ -564,8 +564,37 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _manualKcalMeta = const VerificationMeta(
+    'manualKcal',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, defaultSlot, lastUsedAt];
+  late final GeneratedColumn<double> manualKcal = GeneratedColumn<double>(
+    'manual_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _manualProteinMeta = const VerificationMeta(
+    'manualProtein',
+  );
+  @override
+  late final GeneratedColumn<double> manualProtein = GeneratedColumn<double>(
+    'manual_protein',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    defaultSlot,
+    lastUsedAt,
+    manualKcal,
+    manualProtein,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -598,6 +627,21 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
         ),
       );
     }
+    if (data.containsKey('manual_kcal')) {
+      context.handle(
+        _manualKcalMeta,
+        manualKcal.isAcceptableOrUnknown(data['manual_kcal']!, _manualKcalMeta),
+      );
+    }
+    if (data.containsKey('manual_protein')) {
+      context.handle(
+        _manualProteinMeta,
+        manualProtein.isAcceptableOrUnknown(
+          data['manual_protein']!,
+          _manualProteinMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -625,6 +669,14 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, Recipe> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_used_at'],
       ),
+      manualKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}manual_kcal'],
+      ),
+      manualProtein: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}manual_protein'],
+      ),
     );
   }
 
@@ -644,11 +696,17 @@ class Recipe extends DataClass implements Insertable<Recipe> {
   final String name;
   final Slot? defaultSlot;
   final DateTime? lastUsedAt;
+
+  /// Set by hand, and only while the recipe has no lines.
+  final double? manualKcal;
+  final double? manualProtein;
   const Recipe({
     required this.id,
     required this.name,
     this.defaultSlot,
     this.lastUsedAt,
+    this.manualKcal,
+    this.manualProtein,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -663,6 +721,12 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     if (!nullToAbsent || lastUsedAt != null) {
       map['last_used_at'] = Variable<DateTime>(lastUsedAt);
     }
+    if (!nullToAbsent || manualKcal != null) {
+      map['manual_kcal'] = Variable<double>(manualKcal);
+    }
+    if (!nullToAbsent || manualProtein != null) {
+      map['manual_protein'] = Variable<double>(manualProtein);
+    }
     return map;
   }
 
@@ -676,6 +740,12 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       lastUsedAt: lastUsedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastUsedAt),
+      manualKcal: manualKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manualKcal),
+      manualProtein: manualProtein == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manualProtein),
     );
   }
 
@@ -691,6 +761,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
         serializer.fromJson<String?>(json['defaultSlot']),
       ),
       lastUsedAt: serializer.fromJson<DateTime?>(json['lastUsedAt']),
+      manualKcal: serializer.fromJson<double?>(json['manualKcal']),
+      manualProtein: serializer.fromJson<double?>(json['manualProtein']),
     );
   }
   @override
@@ -703,6 +775,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
         $RecipesTable.$converterdefaultSlotn.toJson(defaultSlot),
       ),
       'lastUsedAt': serializer.toJson<DateTime?>(lastUsedAt),
+      'manualKcal': serializer.toJson<double?>(manualKcal),
+      'manualProtein': serializer.toJson<double?>(manualProtein),
     };
   }
 
@@ -711,11 +785,17 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     String? name,
     Value<Slot?> defaultSlot = const Value.absent(),
     Value<DateTime?> lastUsedAt = const Value.absent(),
+    Value<double?> manualKcal = const Value.absent(),
+    Value<double?> manualProtein = const Value.absent(),
   }) => Recipe(
     id: id ?? this.id,
     name: name ?? this.name,
     defaultSlot: defaultSlot.present ? defaultSlot.value : this.defaultSlot,
     lastUsedAt: lastUsedAt.present ? lastUsedAt.value : this.lastUsedAt,
+    manualKcal: manualKcal.present ? manualKcal.value : this.manualKcal,
+    manualProtein: manualProtein.present
+        ? manualProtein.value
+        : this.manualProtein,
   );
   Recipe copyWithCompanion(RecipesCompanion data) {
     return Recipe(
@@ -727,6 +807,12 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       lastUsedAt: data.lastUsedAt.present
           ? data.lastUsedAt.value
           : this.lastUsedAt,
+      manualKcal: data.manualKcal.present
+          ? data.manualKcal.value
+          : this.manualKcal,
+      manualProtein: data.manualProtein.present
+          ? data.manualProtein.value
+          : this.manualProtein,
     );
   }
 
@@ -736,13 +822,16 @@ class Recipe extends DataClass implements Insertable<Recipe> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('defaultSlot: $defaultSlot, ')
-          ..write('lastUsedAt: $lastUsedAt')
+          ..write('lastUsedAt: $lastUsedAt, ')
+          ..write('manualKcal: $manualKcal, ')
+          ..write('manualProtein: $manualProtein')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, defaultSlot, lastUsedAt);
+  int get hashCode =>
+      Object.hash(id, name, defaultSlot, lastUsedAt, manualKcal, manualProtein);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -750,7 +839,9 @@ class Recipe extends DataClass implements Insertable<Recipe> {
           other.id == this.id &&
           other.name == this.name &&
           other.defaultSlot == this.defaultSlot &&
-          other.lastUsedAt == this.lastUsedAt);
+          other.lastUsedAt == this.lastUsedAt &&
+          other.manualKcal == this.manualKcal &&
+          other.manualProtein == this.manualProtein);
 }
 
 class RecipesCompanion extends UpdateCompanion<Recipe> {
@@ -758,29 +849,39 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
   final Value<String> name;
   final Value<Slot?> defaultSlot;
   final Value<DateTime?> lastUsedAt;
+  final Value<double?> manualKcal;
+  final Value<double?> manualProtein;
   const RecipesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.defaultSlot = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
+    this.manualKcal = const Value.absent(),
+    this.manualProtein = const Value.absent(),
   });
   RecipesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.defaultSlot = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
+    this.manualKcal = const Value.absent(),
+    this.manualProtein = const Value.absent(),
   }) : name = Value(name);
   static Insertable<Recipe> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? defaultSlot,
     Expression<DateTime>? lastUsedAt,
+    Expression<double>? manualKcal,
+    Expression<double>? manualProtein,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (defaultSlot != null) 'default_slot': defaultSlot,
       if (lastUsedAt != null) 'last_used_at': lastUsedAt,
+      if (manualKcal != null) 'manual_kcal': manualKcal,
+      if (manualProtein != null) 'manual_protein': manualProtein,
     });
   }
 
@@ -789,12 +890,16 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     Value<String>? name,
     Value<Slot?>? defaultSlot,
     Value<DateTime?>? lastUsedAt,
+    Value<double?>? manualKcal,
+    Value<double?>? manualProtein,
   }) {
     return RecipesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       defaultSlot: defaultSlot ?? this.defaultSlot,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+      manualKcal: manualKcal ?? this.manualKcal,
+      manualProtein: manualProtein ?? this.manualProtein,
     );
   }
 
@@ -815,6 +920,12 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
     if (lastUsedAt.present) {
       map['last_used_at'] = Variable<DateTime>(lastUsedAt.value);
     }
+    if (manualKcal.present) {
+      map['manual_kcal'] = Variable<double>(manualKcal.value);
+    }
+    if (manualProtein.present) {
+      map['manual_protein'] = Variable<double>(manualProtein.value);
+    }
     return map;
   }
 
@@ -824,7 +935,9 @@ class RecipesCompanion extends UpdateCompanion<Recipe> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('defaultSlot: $defaultSlot, ')
-          ..write('lastUsedAt: $lastUsedAt')
+          ..write('lastUsedAt: $lastUsedAt, ')
+          ..write('manualKcal: $manualKcal, ')
+          ..write('manualProtein: $manualProtein')
           ..write(')'))
         .toString();
   }
@@ -2581,6 +2694,282 @@ class WeightEntriesCompanion extends UpdateCompanion<WeightEntry> {
   }
 }
 
+class $MealRemindersTable extends MealReminders
+    with TableInfo<$MealRemindersTable, MealReminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MealRemindersTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<Slot, String> slot =
+      GeneratedColumn<String>(
+        'slot',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Slot>($MealRemindersTable.$converterslot);
+  static const VerificationMeta _minutesMeta = const VerificationMeta(
+    'minutes',
+  );
+  @override
+  late final GeneratedColumn<int> minutes = GeneratedColumn<int>(
+    'minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [slot, minutes, enabled];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meal_reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MealReminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('minutes')) {
+      context.handle(
+        _minutesMeta,
+        minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_minutesMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {slot};
+  @override
+  MealReminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MealReminder(
+      slot: $MealRemindersTable.$converterslot.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}slot'],
+        )!,
+      ),
+      minutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+    );
+  }
+
+  @override
+  $MealRemindersTable createAlias(String alias) {
+    return $MealRemindersTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Slot, String, String> $converterslot =
+      const EnumNameConverter<Slot>(Slot.values);
+}
+
+class MealReminder extends DataClass implements Insertable<MealReminder> {
+  final Slot slot;
+
+  /// Minutes after midnight, local time.
+  final int minutes;
+  final bool enabled;
+  const MealReminder({
+    required this.slot,
+    required this.minutes,
+    required this.enabled,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['slot'] = Variable<String>(
+        $MealRemindersTable.$converterslot.toSql(slot),
+      );
+    }
+    map['minutes'] = Variable<int>(minutes);
+    map['enabled'] = Variable<bool>(enabled);
+    return map;
+  }
+
+  MealRemindersCompanion toCompanion(bool nullToAbsent) {
+    return MealRemindersCompanion(
+      slot: Value(slot),
+      minutes: Value(minutes),
+      enabled: Value(enabled),
+    );
+  }
+
+  factory MealReminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MealReminder(
+      slot: $MealRemindersTable.$converterslot.fromJson(
+        serializer.fromJson<String>(json['slot']),
+      ),
+      minutes: serializer.fromJson<int>(json['minutes']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'slot': serializer.toJson<String>(
+        $MealRemindersTable.$converterslot.toJson(slot),
+      ),
+      'minutes': serializer.toJson<int>(minutes),
+      'enabled': serializer.toJson<bool>(enabled),
+    };
+  }
+
+  MealReminder copyWith({Slot? slot, int? minutes, bool? enabled}) =>
+      MealReminder(
+        slot: slot ?? this.slot,
+        minutes: minutes ?? this.minutes,
+        enabled: enabled ?? this.enabled,
+      );
+  MealReminder copyWithCompanion(MealRemindersCompanion data) {
+    return MealReminder(
+      slot: data.slot.present ? data.slot.value : this.slot,
+      minutes: data.minutes.present ? data.minutes.value : this.minutes,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealReminder(')
+          ..write('slot: $slot, ')
+          ..write('minutes: $minutes, ')
+          ..write('enabled: $enabled')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(slot, minutes, enabled);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MealReminder &&
+          other.slot == this.slot &&
+          other.minutes == this.minutes &&
+          other.enabled == this.enabled);
+}
+
+class MealRemindersCompanion extends UpdateCompanion<MealReminder> {
+  final Value<Slot> slot;
+  final Value<int> minutes;
+  final Value<bool> enabled;
+  final Value<int> rowid;
+  const MealRemindersCompanion({
+    this.slot = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MealRemindersCompanion.insert({
+    required Slot slot,
+    required int minutes,
+    required bool enabled,
+    this.rowid = const Value.absent(),
+  }) : slot = Value(slot),
+       minutes = Value(minutes),
+       enabled = Value(enabled);
+  static Insertable<MealReminder> custom({
+    Expression<String>? slot,
+    Expression<int>? minutes,
+    Expression<bool>? enabled,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (slot != null) 'slot': slot,
+      if (minutes != null) 'minutes': minutes,
+      if (enabled != null) 'enabled': enabled,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MealRemindersCompanion copyWith({
+    Value<Slot>? slot,
+    Value<int>? minutes,
+    Value<bool>? enabled,
+    Value<int>? rowid,
+  }) {
+    return MealRemindersCompanion(
+      slot: slot ?? this.slot,
+      minutes: minutes ?? this.minutes,
+      enabled: enabled ?? this.enabled,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (slot.present) {
+      map['slot'] = Variable<String>(
+        $MealRemindersTable.$converterslot.toSql(slot.value),
+      );
+    }
+    if (minutes.present) {
+      map['minutes'] = Variable<int>(minutes.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealRemindersCompanion(')
+          ..write('slot: $slot, ')
+          ..write('minutes: $minutes, ')
+          ..write('enabled: $enabled, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2590,6 +2979,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LogEntriesTable logEntries = $LogEntriesTable(this);
   late final $LogLinesTable logLines = $LogLinesTable(this);
   late final $WeightEntriesTable weightEntries = $WeightEntriesTable(this);
+  late final $MealRemindersTable mealReminders = $MealRemindersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2601,6 +2991,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     logEntries,
     logLines,
     weightEntries,
+    mealReminders,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3092,6 +3483,8 @@ typedef $$RecipesTableCreateCompanionBuilder =
       required String name,
       Value<Slot?> defaultSlot,
       Value<DateTime?> lastUsedAt,
+      Value<double?> manualKcal,
+      Value<double?> manualProtein,
     });
 typedef $$RecipesTableUpdateCompanionBuilder =
     RecipesCompanion Function({
@@ -3099,6 +3492,8 @@ typedef $$RecipesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<Slot?> defaultSlot,
       Value<DateTime?> lastUsedAt,
+      Value<double?> manualKcal,
+      Value<double?> manualProtein,
     });
 
 final class $$RecipesTableReferences
@@ -3169,6 +3564,16 @@ class $$RecipesTableFilterComposer
 
   ColumnFilters<DateTime> get lastUsedAt => $composableBuilder(
     column: $table.lastUsedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get manualKcal => $composableBuilder(
+    column: $table.manualKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get manualProtein => $composableBuilder(
+    column: $table.manualProtein,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3251,6 +3656,16 @@ class $$RecipesTableOrderingComposer
     column: $table.lastUsedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get manualKcal => $composableBuilder(
+    column: $table.manualKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get manualProtein => $composableBuilder(
+    column: $table.manualProtein,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RecipesTableAnnotationComposer
@@ -3276,6 +3691,16 @@ class $$RecipesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastUsedAt => $composableBuilder(
     column: $table.lastUsedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get manualKcal => $composableBuilder(
+    column: $table.manualKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get manualProtein => $composableBuilder(
+    column: $table.manualProtein,
     builder: (column) => column,
   );
 
@@ -3362,11 +3787,15 @@ class $$RecipesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<Slot?> defaultSlot = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
+                Value<double?> manualKcal = const Value.absent(),
+                Value<double?> manualProtein = const Value.absent(),
               }) => RecipesCompanion(
                 id: id,
                 name: name,
                 defaultSlot: defaultSlot,
                 lastUsedAt: lastUsedAt,
+                manualKcal: manualKcal,
+                manualProtein: manualProtein,
               ),
           createCompanionCallback:
               ({
@@ -3374,11 +3803,15 @@ class $$RecipesTableTableManager
                 required String name,
                 Value<Slot?> defaultSlot = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
+                Value<double?> manualKcal = const Value.absent(),
+                Value<double?> manualProtein = const Value.absent(),
               }) => RecipesCompanion.insert(
                 id: id,
                 name: name,
                 defaultSlot: defaultSlot,
                 lastUsedAt: lastUsedAt,
+                manualKcal: manualKcal,
+                manualProtein: manualProtein,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4978,6 +5411,178 @@ typedef $$WeightEntriesTableProcessedTableManager =
       WeightEntry,
       PrefetchHooks Function()
     >;
+typedef $$MealRemindersTableCreateCompanionBuilder =
+    MealRemindersCompanion Function({
+      required Slot slot,
+      required int minutes,
+      required bool enabled,
+      Value<int> rowid,
+    });
+typedef $$MealRemindersTableUpdateCompanionBuilder =
+    MealRemindersCompanion Function({
+      Value<Slot> slot,
+      Value<int> minutes,
+      Value<bool> enabled,
+      Value<int> rowid,
+    });
+
+class $$MealRemindersTableFilterComposer
+    extends Composer<_$AppDatabase, $MealRemindersTable> {
+  $$MealRemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<Slot, Slot, String> get slot =>
+      $composableBuilder(
+        column: $table.slot,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MealRemindersTableOrderingComposer
+    extends Composer<_$AppDatabase, $MealRemindersTable> {
+  $$MealRemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MealRemindersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MealRemindersTable> {
+  $$MealRemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<Slot, String> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<int> get minutes =>
+      $composableBuilder(column: $table.minutes, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+}
+
+class $$MealRemindersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MealRemindersTable,
+          MealReminder,
+          $$MealRemindersTableFilterComposer,
+          $$MealRemindersTableOrderingComposer,
+          $$MealRemindersTableAnnotationComposer,
+          $$MealRemindersTableCreateCompanionBuilder,
+          $$MealRemindersTableUpdateCompanionBuilder,
+          (
+            MealReminder,
+            BaseReferences<_$AppDatabase, $MealRemindersTable, MealReminder>,
+          ),
+          MealReminder,
+          PrefetchHooks Function()
+        > {
+  $$MealRemindersTableTableManager(_$AppDatabase db, $MealRemindersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MealRemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MealRemindersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MealRemindersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<Slot> slot = const Value.absent(),
+                Value<int> minutes = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MealRemindersCompanion(
+                slot: slot,
+                minutes: minutes,
+                enabled: enabled,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required Slot slot,
+                required int minutes,
+                required bool enabled,
+                Value<int> rowid = const Value.absent(),
+              }) => MealRemindersCompanion.insert(
+                slot: slot,
+                minutes: minutes,
+                enabled: enabled,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MealRemindersTable, MealReminder>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MealRemindersTable,
+                    MealReminder
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MealRemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MealRemindersTable,
+      MealReminder,
+      $$MealRemindersTableFilterComposer,
+      $$MealRemindersTableOrderingComposer,
+      $$MealRemindersTableAnnotationComposer,
+      $$MealRemindersTableCreateCompanionBuilder,
+      $$MealRemindersTableUpdateCompanionBuilder,
+      (
+        MealReminder,
+        BaseReferences<_$AppDatabase, $MealRemindersTable, MealReminder>,
+      ),
+      MealReminder,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4994,4 +5599,6 @@ class $AppDatabaseManager {
       $$LogLinesTableTableManager(_db, _db.logLines);
   $$WeightEntriesTableTableManager get weightEntries =>
       $$WeightEntriesTableTableManager(_db, _db.weightEntries);
+  $$MealRemindersTableTableManager get mealReminders =>
+      $$MealRemindersTableTableManager(_db, _db.mealReminders);
 }

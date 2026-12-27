@@ -116,7 +116,11 @@ Future<QuickValues?> showQuickAddDialog(
         }
 
         return AlertDialog(
-          title: Text(initial == null ? 'Quick add' : 'Edit quick add'),
+          title: Text(switch (initial) {
+            null => 'Quick add',
+            LogEntry(sourceRecipeId: null) => 'Edit quick add',
+            _ => 'Edit logged meal',
+          }),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

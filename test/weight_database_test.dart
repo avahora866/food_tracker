@@ -22,7 +22,7 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/db.sqlite');
 
-    // Build a v3 database: current schema minus the weight table.
+    // Build a v3 database: current schema minus everything added since.
     final old = AppDatabase(NativeDatabase(file));
     await old.saveIngredient(
       IngredientsCompanion.insert(
@@ -33,6 +33,10 @@ void main() {
       ),
     );
     await old.customStatement('DROP TABLE weight_entries');
+    await old.customStatement('DROP TABLE meal_reminders');
+    for (final c in ['manual_kcal', 'manual_protein']) {
+      await old.customStatement('ALTER TABLE recipes DROP COLUMN $c');
+    }
     await old.customStatement('PRAGMA user_version = 3');
     await old.close();
 

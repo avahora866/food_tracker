@@ -70,7 +70,9 @@ void main() {
     expect(find.text('195 kcal · 7 g'), findsWidgets);
   });
 
-  testWidgets('a meal with no ingredients is not saved', (tester) async {
+  testWidgets('a meal with no ingredients and no calories is not saved', (
+    tester,
+  ) async {
     final db = await _boot(tester);
     await tester.tap(find.byTooltip('My meals'));
     await tester.pumpAndSettle();
@@ -79,7 +81,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Empty');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Add at least one ingredient'), findsOneWidget);
+    expect(
+      find.text('Enter the calories or add an ingredient'),
+      findsOneWidget,
+    );
     expect(await tester.runAsync(() => db.select(db.recipes).get()), isEmpty);
   });
 

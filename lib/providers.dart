@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/database.dart';
+import 'reminders/meal_reminder_schedule.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -25,3 +26,18 @@ final ingredientsProvider = StreamProvider<List<Ingredient>>(
 final weightsProvider = StreamProvider<List<WeightEntry>>(
   (ref) => ref.watch(databaseProvider).watchWeights(),
 );
+
+/// Reminder settings for every meal that can have one.
+final mealRemindersProvider = StreamProvider<List<MealReminder>>(
+  (ref) => ref
+      .watch(databaseProvider)
+      .watchMealReminders()
+      .map(effectiveMealReminders),
+);
+
+/// Meals logged since a week ago. Older reminders aren't worth tracking.
+final loggedSlotsProvider = StreamProvider<Set<(String, Slot)>>((ref) {
+  final today = logicalDay(DateTime.now());
+  final from = DateTime(today.year, today.month, today.day - 7);
+  return ref.watch(databaseProvider).watchLoggedSlots(dayKey(from));
+});

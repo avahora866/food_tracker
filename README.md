@@ -9,23 +9,25 @@ A personal Android app that logs what I eat each day with a good-enough calorie 
 - **Logged meals are copies.** Logging a meal copies its ingredients and their current values into the day. Editing the meal or an ingredient later never changes past days.
 - **Editing a day's copy.** Change amounts (saved as you type), add or remove ingredients, multiply by a servings factor, reset to the saved meal, or save the copy as a new meal. Entries that differ from what was logged are marked "edited". Swipe left to delete, with Undo.
 - **My meals.** Create, edit, duplicate and delete saved meals, each with an optional default section. Leaving the editor with unsaved changes asks first.
+- **Meals without ingredients.** A saved meal can have just a name, calories and optional protein. The calorie fields only appear while the meal has no ingredients; once it has some, their total is used instead.
 - **Ingredients.** kcal and protein per reference amount, in g, ml, piece, cup, tbsp or tsp. Deleting an ingredient only hides it, so meals that use it keep working.
 - **Amounts** accept decimals with a dot or comma, and fractions such as `1/3` or `1 1/2`.
+- **Meal reminders.** A notification at 9:00 (breakfast), 13:00 (lunch) and 21:00 (dinner) for any meal not logged yet. The bell on the day view changes the times or turns them off. The banner stays until you dismiss it; if the phone was locked, a "Log your lunch" screen is waiting when you unlock. Tapping a reminder opens that meal's add sheet.
 - **Weight.** Log weight in kg for any past date, see the change from the previous entry, and swipe to delete with Undo. A local notification at 9am on the 1st of each month, repeated daily until that month has a weigh-in, reminds you to log one. Tapping it opens the weight screen.
 
 ## Tech stack
 
 - Flutter (Dart SDK `^3.12.2`; developed on Flutter 3.44), Android only
-- [drift](https://pub.dev/packages/drift) for the SQLite database (schema version 4, with migrations)
+- [drift](https://pub.dev/packages/drift) for the SQLite database (schema version 5, with migrations)
 - [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) for state
-- [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications), `timezone` and `flutter_timezone` for weight reminders
+- [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications), `timezone` and `flutter_timezone` for reminders
 
 ## Layout
 
 ```
 lib/
-  main.dart                 app + theme, starts weight reminders
-  providers.dart            Riverpod providers (db, day, recipes, ingredients, weights)
+  main.dart                 app + theme, starts reminders
+  providers.dart            Riverpod providers (db, day, recipes, ingredients, weights, reminders)
   data/
     nutrition.dart          units, slots, kcal/protein maths, 3am day rollover, amount parsing
     database.dart           drift tables + queries (snapshot rule lives here)
@@ -38,11 +40,18 @@ lib/
     recipe_editor_screen.dart
     ingredients_screen.dart ingredient manager / picker
     common.dart             shared widgets and dialogs (amount field, quick add)
+  reminders/
+    notifications.dart      shared notification setup, lock screen checks
+    meal_reminder_schedule.dart  which meals get a reminder, and when
+    meal_reminder_service.dart   queues and clears meal notifications
+    meal_reminder_screen.dart    shown after unlocking
+    reminder_settings_screen.dart
+    reminder_navigation.dart     starts reminders, opens tapped ones
   weight/
     weight_screen.dart      log / review / delete weight measurements
     reminder_schedule.dart  which days get a reminder (1st of month, daily until logged)
     weight_reminder_service.dart  local notifications
-    weight_navigation.dart  open-from-notification + reschedule on weight changes
+    weight_navigation.dart  open weight screen + reschedule on weight changes
 test/                       unit, database and widget tests (in-memory database)
 tool/generate_icon.py       regenerates the launcher icons (needs Pillow)
 ```
@@ -113,6 +122,8 @@ Without `key.properties`, release builds fall back to that machine's own debug k
 - Android only; there is no iOS, web or desktop project.
 - No backup, export or sync. Uninstalling the app deletes all data.
 - "Today" moves to the new day when the app is opened or brought back to the front, not while it stays open on screen past 3am.
+- Meal reminders are queued 30 days ahead, so they stop if the app isn't opened for a month. Force-stopping the app also stops them until it's opened again.
+- Reminders only stay on screen if Android allows full-screen notifications for the app. The meal reminders screen says so if it doesn't.
 - Deleting a meal from My meals happens immediately, with no confirmation or undo. Past days keep their copies.
 - Deleted (hidden) ingredients can't be brought back from the app.
 - Changing an ingredient's unit changes how amounts in saved meals that use it are read (past days are unaffected).

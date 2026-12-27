@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'reminders/reminder_navigation.dart';
 import 'screens/today_screen.dart';
 import 'weight/weight_navigation.dart';
 
@@ -13,7 +14,7 @@ Future<void> main() async {
       child: const FoodTrackerApp(),
     ),
   );
-  await startWeightReminders(container);
+  await startReminders(container);
 }
 
 class FoodTrackerApp extends StatelessWidget {
