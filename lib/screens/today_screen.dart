@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../data/database.dart';
 import '../providers.dart';
+import '../reminders/reminder_settings_screen.dart';
 import 'add_meal_sheet.dart';
 import 'common.dart';
 import 'edit_entry_screen.dart';
@@ -101,6 +102,14 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
             tooltip: 'Weight',
             icon: Icon(Icons.monitor_weight_outlined),
             onPressed: openWeightScreen,
+          ),
+          IconButton(
+            tooltip: 'Meal reminders',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReminderSettingsScreen()),
+            ),
           ),
         ],
       ),

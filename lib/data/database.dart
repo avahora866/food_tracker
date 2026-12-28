@@ -27,6 +27,10 @@ class Recipes extends Table {
   TextColumn get name => text()();
   TextColumn get defaultSlot => textEnum<Slot>().nullable()();
   DateTimeColumn get lastUsedAt => dateTime().nullable()();
+
+  /// Set by hand, and only while the recipe has no lines.
+  RealColumn get manualKcal => real().nullable()();
+  RealColumn get manualProtein => real().nullable()();
 }
 
 class RecipeLines extends Table {
@@ -89,7 +93,25 @@ class WeightEntries extends Table {
   RealColumn get kg => real()();
 }
 
+/// When to remind about a meal. A slot without a row uses its default.
+class MealReminders extends Table {
+  TextColumn get slot => textEnum<Slot>()();
+
+  /// Minutes after midnight, local time.
+  IntColumn get minutes => integer()();
+  BoolColumn get enabled => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {slot};
+}
+
 // ---------------------------------------------------------------- views
+
+extension RecipeManualNutr on Recipe {
+  /// The hand-entered values, or null if there are none.
+  Nutr? get manual =>
+      manualKcal == null ? null : Nutr(manualKcal!, manualProtein ?? 0);
+}
 
 extension IngredientNutr on Ingredient {
   /// Only counted units can be logged on their own: one tap = one piece/cup.
@@ -155,6 +177,7 @@ class DeletedEntry {
     LogEntries,
     LogLines,
     WeightEntries,
+    MealReminders,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -162,7 +185,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'food_tracker'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -177,6 +200,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 4) {
         await m.createTable(weightEntries);
+      }
+      if (from < 5) {
+        await m.addColumn(recipes, recipes.manualKcal);
+        await m.addColumn(recipes, recipes.manualProtein);
+        await m.createTable(mealReminders);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -214,7 +242,10 @@ class AppDatabase extends _$AppDatabase {
         final items = await _itemsByRecipe();
         return [
           for (final r in all)
-            RecipeSummary(r, (items[r.id] ?? []).map((i) => i.nutr).sum),
+            RecipeSummary(
+              r,
+              items[r.id]?.map((i) => i.nutr).sum ?? r.manual ?? Nutr.zero,
+            ),
         ];
       });
 
@@ -243,21 +274,27 @@ class AppDatabase extends _$AppDatabase {
       (await _itemsByRecipe([recipeId]))[recipeId] ?? [];
 
   /// Inserts or replaces a recipe and its lines. Never touches log entries.
+  ///
+  /// [kcal] and [protein] are for a recipe without lines; with lines they are
+  /// ignored, because the ingredients decide the total.
   Future<int> saveRecipe({
     int? id,
     required String name,
     Slot? defaultSlot,
     required List<(int ingredientId, double amount)> lines,
+    double? kcal,
+    double? protein,
   }) => transaction(() async {
-    final rid =
-        id ??
-        await into(recipes).insert(
-          RecipesCompanion.insert(name: name, defaultSlot: Value(defaultSlot)),
-        );
+    final manual = lines.isEmpty && kcal != null;
+    final values = RecipesCompanion(
+      name: Value(name),
+      defaultSlot: Value(defaultSlot),
+      manualKcal: Value(manual ? kcal : null),
+      manualProtein: Value(manual ? protein : null),
+    );
+    final rid = id ?? await into(recipes).insert(values);
     if (id != null) {
-      await (update(recipes)..where((r) => r.id.equals(id))).write(
-        RecipesCompanion(name: Value(name), defaultSlot: Value(defaultSlot)),
-      );
+      await (update(recipes)..where((r) => r.id.equals(id))).write(values);
       await (delete(recipeLines)..where((l) => l.recipeId.equals(id))).go();
     }
     await batch(
@@ -280,6 +317,8 @@ class AppDatabase extends _$AppDatabase {
       name: '${r.name} (copy)',
       defaultSlot: r.defaultSlot,
       lines: [for (final i in items) (i.ingredient.id, i.amount)],
+      kcal: r.manualKcal,
+      protein: r.manualProtein,
     );
   }
 
@@ -361,7 +400,8 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// The snapshot rule: copy the recipe's lines and the ingredients' current
-  /// values into the entry. From here on the two are independent.
+  /// values into the entry. From here on the two are independent. A recipe
+  /// without lines copies its hand-entered values instead.
   Future<int> addRecipeToDay(
     int recipeId,
     String date,
@@ -376,8 +416,10 @@ class AppDatabase extends _$AppDatabase {
         slot: slot,
         name: r.name,
         sourceRecipeId: Value(recipeId),
+        quickKcal: Value(r.manualKcal),
+        quickProtein: Value(r.manualProtein),
         sortOrder: Value(await _nextSortOrder(date, slot)),
-        originalLineCount: Value(items.length),
+        originalLineCount: Value(r.manual == null ? items.length : null),
       ),
     );
     await batch(
@@ -477,15 +519,21 @@ class AppDatabase extends _$AppDatabase {
     updates: {logLines},
   );
 
-  /// Re-copies the source recipe's current lines as a fresh snapshot.
+  /// Re-copies the source recipe's current lines, or its hand-entered values,
+  /// as a fresh snapshot.
   /// The recipe is unchanged.
   Future<void> resetEntryToRecipe(int entryId) => transaction(() async {
     final e = await getEntry(entryId);
     if (e.sourceRecipeId == null) return;
-    final items = await recipeItems(e.sourceRecipeId!);
+    final r = await getRecipe(e.sourceRecipeId!);
+    final items = await recipeItems(r.id);
     await (delete(logLines)..where((l) => l.entryId.equals(entryId))).go();
     await (update(logEntries)..where((x) => x.id.equals(entryId))).write(
-      LogEntriesCompanion(originalLineCount: Value(items.length)),
+      LogEntriesCompanion(
+        quickKcal: Value(r.manualKcal),
+        quickProtein: Value(r.manualProtein),
+        originalLineCount: Value(r.manual == null ? items.length : null),
+      ),
     );
     await batch(
       (b) => b.insertAll(logLines, [
@@ -544,6 +592,28 @@ class AppDatabase extends _$AppDatabase {
     );
     await batch((b) => b.insertAll(logLines, d.lines));
   });
+
+  // ---------------------------------------------------------- reminders
+
+  Stream<List<MealReminder>> watchMealReminders() =>
+      select(mealReminders).watch();
+
+  Future<void> saveMealReminder(MealReminder r) =>
+      into(mealReminders).insertOnConflictUpdate(r);
+
+  /// Which meals have something logged, from [fromDate] ("yyyy-MM-dd") on.
+  Stream<Set<(String, Slot)>> watchLoggedSlots(String fromDate) =>
+      (selectOnly(logEntries, distinct: true)
+            ..addColumns([logEntries.date, logEntries.slot])
+            ..where(logEntries.date.isBiggerOrEqualValue(fromDate)))
+          .map(
+            (row) => (
+              row.read(logEntries.date)!,
+              row.readWithConverter(logEntries.slot)!,
+            ),
+          )
+          .watch()
+          .map((rows) => rows.toSet());
 
   // ---------------------------------------------------------- weight
 

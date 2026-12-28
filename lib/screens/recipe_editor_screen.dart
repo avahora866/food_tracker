@@ -30,6 +30,10 @@ class RecipeEditorScreen extends ConsumerStatefulWidget {
 
 class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
   final _name = TextEditingController();
+
+  /// Only used, and only shown, while there are no ingredients.
+  final _kcal = TextEditingController();
+  final _protein = TextEditingController();
   Slot? _slot;
   final List<_Line> _lines = [];
   bool _loaded = false;
@@ -54,6 +58,10 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
       final items = await _db.recipeItems(id);
       _name.text = r.name;
       _slot = r.defaultSlot;
+      if (r.manualKcal != null) _kcal.text = formatAmount(r.manualKcal!);
+      if (r.manualProtein != null) {
+        _protein.text = formatAmount(r.manualProtein!);
+      }
       _lines.addAll([for (final i in items) _Line(i.ingredient, i.amount)]);
     }
     if (mounted) setState(() => _loaded = true);
@@ -62,6 +70,8 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _kcal.dispose();
+    _protein.dispose();
     for (final l in _lines) {
       l.controller.dispose();
     }
@@ -89,9 +99,18 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
       showMessage(context, 'Give the meal a name');
       return false;
     }
+    final kcal = parseAmount(_kcal.text);
+    final protein = parseAmount(_protein.text);
     if (_lines.isEmpty) {
-      showMessage(context, 'Add at least one ingredient');
-      return false;
+      if (_kcal.text.trim().isEmpty) {
+        showMessage(context, 'Enter the calories or add an ingredient');
+        return false;
+      }
+      if (kcal == null ||
+          (protein == null && _protein.text.trim().isNotEmpty)) {
+        showMessage(context, 'Check the calories and protein');
+        return false;
+      }
     }
     final amounts = [for (final l in _lines) parseAmount(l.controller.text)];
     if (amounts.any((a) => a == null || a <= 0)) {
@@ -109,6 +128,8 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
           for (var i = 0; i < _lines.length; i++)
             (_lines[i].ingredient.id, amounts[i]!),
         ],
+        kcal: kcal,
+        protein: protein,
       );
       _dirty = false;
       nav.pop(id);
@@ -148,6 +169,14 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
       Navigator.of(context).pop();
     }
   }
+
+  Widget _manualField(TextEditingController controller, String label) =>
+      TextField(
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: label),
+        onChanged: (_) => setState(() => _dirty = true),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -197,13 +226,27 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                total.label,
-                style: Theme.of(context).textTheme.titleMedium,
+            if (_lines.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(child: _manualField(_kcal, 'kcal')),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _manualField(_protein, 'Protein, g (optional)'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  total.label,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-            ),
             for (final l in _lines)
               ListTile(
                 title: Text(l.ingredient.name),

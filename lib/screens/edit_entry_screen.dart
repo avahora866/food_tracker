@@ -91,7 +91,7 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
   }
 
   Future<void> _saveAsRecipe() async {
-    // Same rule as the meal editor: a meal needs at least one ingredient.
+    // This screen only edits ingredients, so there's nothing to save yet.
     if (_lines.isEmpty) {
       showMessage(context, 'Add at least one ingredient');
       return;
@@ -123,8 +123,12 @@ class _EditEntryScreenState extends ConsumerState<EditEntryScreen> {
               PopupMenuItem(value: _scale, child: const Text('Servings ×')),
               PopupMenuItem(
                 value: () async {
+                  final nav = Navigator.of(context);
                   await _db.resetEntryToRecipe(widget.entryId);
                   await _reload();
+                  // The meal has no ingredients any more, so neither does
+                  // this copy: there is nothing left to edit here.
+                  if (_entry?.quickKcal != null) nav.pop();
                 },
                 enabled: entry.sourceRecipeId != null,
                 child: const Text('Reset to recipe'),
