@@ -67,7 +67,7 @@ void main() {
     expect(entries.single.slot, Slot.breakfast);
     // Back on the day page, not left inside the sheet.
     expect(find.text('New meal'), findsNothing);
-    expect(find.text('195 kcal · 7 g'), findsWidgets);
+    expect(find.text('~195 kcal · ~7 g'), findsWidgets);
   });
 
   testWidgets('a meal with no ingredients and no calories is not saved', (

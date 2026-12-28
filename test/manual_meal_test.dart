@@ -37,7 +37,7 @@ void main() {
         kcal: 600,
         protein: 30,
       );
-      expect((await total(id)).label, '600 kcal · 30 g');
+      expect((await total(id)).label, '~600 kcal · ~30 g');
       final entry = await db.addRecipeToDay(id, _day, Slot.dinner);
 
       await db.saveRecipe(
@@ -51,7 +51,7 @@ void main() {
 
       final logged = (await db.watchDay(_day).first).single;
       expect(logged.entry.id, entry);
-      expect(logged.total.label, '600 kcal · 30 g');
+      expect(logged.total.label, '~600 kcal · ~30 g');
       expect(logged.edited, isFalse);
     });
 
@@ -134,7 +134,7 @@ void main() {
     await tester.enterText(kcal, '600');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('600 kcal · 0 g'), findsOneWidget);
+    expect(find.text('~600 kcal · ~0 g'), findsOneWidget);
 
     // Reopen: the value is there, and an ingredient takes over from it.
     await tester.tap(find.text('Curry'));

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/database.dart';
 import '../providers.dart';
 import 'common.dart';
+import 'log_ingredients_screen.dart';
 import 'recipe_editor_screen.dart';
 
 Future<void> showAddMealSheet(
@@ -123,6 +124,27 @@ class _AddMealSheetState extends ConsumerState<_AddMealSheet> {
             }),
           ),
           ListTile(
+            leading: const Icon(Icons.egg_outlined),
+            title: const Text('Add ingredients'),
+            subtitle: Text(
+              'Logged as one meal, not saved to My meals',
+              style: mutedStyle(context),
+            ),
+            onTap: () => _addAndClose(
+              () async =>
+                  await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LogIngredientsScreen(
+                        day: widget.day,
+                        slot: widget.slot,
+                      ),
+                    ),
+                  ) ??
+                  false,
+            ),
+          ),
+          ListTile(
             leading: const Icon(Icons.add),
             title: const Text('New meal'),
             subtitle: Text(
@@ -153,7 +175,7 @@ class _AddMealSheetState extends ConsumerState<_AddMealSheet> {
                         ? null
                         : Text('1 ${p.unit!.name}', style: mutedStyle(context)),
                     trailing: Text(
-                      '${p.kcal.round()} kcal',
+                      '${estimate(p.kcal)} kcal',
                       style: mutedStyle(context),
                     ),
                     onTap: () => _addAndClose(() async {
