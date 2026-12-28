@@ -74,7 +74,7 @@ class _IngredientsScreenState extends ConsumerState<IngredientsScreen> {
                   ListTile(
                     title: Text(i.name),
                     subtitle: Text(
-                      '~${formatAmount(i.refKcal)} kcal · ~${formatAmount(i.refProtein)} g protein'
+                      '${formatAmount(i.refKcal)} kcal · ${formatAmount(i.refProtein)} g protein'
                       ' per ${formatAmount(i.refAmount)} ${i.unit.name}',
                       style: mutedStyle(context),
                     ),

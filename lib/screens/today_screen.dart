@@ -142,12 +142,12 @@ class DayView extends ConsumerWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                estimate(total.kcal),
+                '${total.kcal.round()}',
                 style: Theme.of(context).textTheme.displaySmall,
               ),
               const Text(' kcal'),
               const Spacer(),
-              Text('${estimate(total.protein)} g protein'),
+              Text('${total.protein.round()} g protein'),
             ],
           ),
         ),
@@ -188,7 +188,13 @@ class _SlotSection extends ConsumerWidget {
             padding: const EdgeInsets.only(left: 16),
             child: Row(
               children: [
-                Text(slot.label, style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  slot.label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const Spacer(),
                 if (entries.isNotEmpty)
                   Text(subtotal.label, style: mutedStyle(context)),

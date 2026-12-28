@@ -36,12 +36,8 @@ class Nutr {
     return Nutr(f * refKcal, f * refProtein);
   }
 
-  String get label => '${estimate(kcal)} kcal · ${estimate(protein)} g';
+  String get label => '${kcal.round()} kcal · ${protein.round()} g';
 }
-
-/// Every calorie and protein figure is a rough estimate, so all of them are
-/// shown with a "~": 391.7 → "~392".
-String estimate(double v) => '~${v.round()}';
 
 extension NutrSum on Iterable<Nutr> {
   Nutr get sum => fold(Nutr.zero, (a, b) => a + b);

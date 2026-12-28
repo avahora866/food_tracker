@@ -43,18 +43,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Oatmeal'));
     await tester.pumpAndSettle();
-    expect(find.text('~117 kcal · ~4 g'), findsWidgets);
+    expect(find.text('117 kcal · 4 g'), findsWidgets);
 
     // Edit the portion: 30 g -> 45 g.
     await tester.tap(find.text('Oatmeal'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '45');
     await tester.pumpAndSettle();
-    expect(find.text('~175 kcal · ~6 g'), findsWidgets);
+    expect(find.text('175 kcal · 6 g'), findsWidgets);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('edited'), findsOneWidget);
-    expect(find.text('~175'), findsOneWidget);
+    expect(find.text('175'), findsOneWidget);
 
     // Swipe to delete, then undo.
     await tester.drag(find.text('Oatmeal'), const Offset(-500, 0));
@@ -108,6 +108,6 @@ void main() {
     expect(find.text('1 piece'), findsOneWidget);
     await tester.tap(find.text('Latte'));
     await tester.pumpAndSettle();
-    expect(find.text('~190 kcal · ~12 g'), findsWidgets);
+    expect(find.text('190 kcal · 12 g'), findsWidgets);
   });
 }

@@ -128,7 +128,7 @@ void main() {
     final db = await _openBreakfast(tester);
     await _pick(tester, 'Egg', '4');
     await _pick(tester, 'Toast', '1');
-    expect(find.text('~392 kcal · ~27 g'), findsOneWidget);
+    expect(find.text('392 kcal · 27 g'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Add'));
     await tester.pumpAndSettle();
 
@@ -138,8 +138,8 @@ void main() {
     // Back on the day page, with the sheet closed.
     expect(find.text('Add ingredients'), findsNothing);
     expect(find.text('Egg, Toast'), findsOneWidget);
-    expect(find.text('~392'), findsOneWidget);
-    expect(find.text('~27 g protein'), findsOneWidget);
+    expect(find.text('392'), findsOneWidget);
+    expect(find.text('27 g protein'), findsOneWidget);
   });
 
   testWidgets('a typed name and a weighed ingredient are kept', (tester) async {
@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Add'));
     await tester.pumpAndSettle();
     expect((await _entries(tester, db)).single.name, 'Buttered eggs');
-    expect(find.text('~72 kcal · ~0 g'), findsWidgets);
+    expect(find.text('72 kcal · 0 g'), findsWidgets);
   });
 
   testWidgets('nothing is logged without ingredients', (tester) async {
@@ -215,17 +215,5 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Quick add'), findsOneWidget);
-  });
-
-  testWidgets('pickers mark calories as estimates', (tester) async {
-    await _openBreakfast(tester);
-    await tester.tap(find.text('Add ingredient'));
-    await tester.pumpAndSettle();
-    expect(find.text('~78 kcal · ~6 g protein per 1 piece'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('~78 kcal'), findsOneWidget);
   });
 }
