@@ -27,5 +27,5 @@ look more exact than they are.
 
 ## Estimates
 
-Every calorie and protein figure shown has a `~` in front (`~392 kcal · ~27 g`).
-Fields where values are typed don't. Stored values are unchanged.
+A `~` in front of every calorie and protein figure was tried and removed the
+same day.

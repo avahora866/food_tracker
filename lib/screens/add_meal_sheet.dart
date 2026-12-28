@@ -175,7 +175,7 @@ class _AddMealSheetState extends ConsumerState<_AddMealSheet> {
                         ? null
                         : Text('1 ${p.unit!.name}', style: mutedStyle(context)),
                     trailing: Text(
-                      '${estimate(p.kcal)} kcal',
+                      '${p.kcal.round()} kcal',
                       style: mutedStyle(context),
                     ),
                     onTap: () => _addAndClose(() async {
