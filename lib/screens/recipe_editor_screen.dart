@@ -6,16 +6,6 @@ import '../providers.dart';
 import 'common.dart';
 import 'ingredients_screen.dart';
 
-class _Line {
-  _Line(this.ingredient, double amount)
-    : amount = amount,
-      controller = TextEditingController(text: formatAmount(amount));
-
-  final Ingredient ingredient;
-  double amount;
-  final TextEditingController controller;
-}
-
 /// Create or edit a saved meal. Saving never changes existing log entries.
 /// Pops with the saved recipe's id, or null if nothing was saved.
 class RecipeEditorScreen extends ConsumerStatefulWidget {
@@ -35,7 +25,7 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
   final _kcal = TextEditingController();
   final _protein = TextEditingController();
   Slot? _slot;
-  final List<_Line> _lines = [];
+  final List<IngredientLine> _lines = [];
   bool _loaded = false;
   bool _saving = false;
 
@@ -62,7 +52,9 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
       if (r.manualProtein != null) {
         _protein.text = formatAmount(r.manualProtein!);
       }
-      _lines.addAll([for (final i in items) _Line(i.ingredient, i.amount)]);
+      _lines.addAll([
+        for (final i in items) IngredientLine(i.ingredient, i.amount),
+      ]);
     }
     if (mounted) setState(() => _loaded = true);
   }
@@ -85,7 +77,7 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
     );
     if (ing != null) {
       setState(() {
-        _lines.add(_Line(ing, ing.refAmount));
+        _lines.add(IngredientLine(ing, ing.refAmount));
         _dirty = true;
       });
     }
@@ -112,8 +104,8 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
         return false;
       }
     }
-    final amounts = [for (final l in _lines) parseAmount(l.controller.text)];
-    if (amounts.any((a) => a == null || a <= 0)) {
+    final amounts = [for (final l in _lines) l.validAmount];
+    if (amounts.contains(null)) {
       showMessage(context, 'Check the amounts');
       return false;
     }
@@ -181,7 +173,7 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_loaded) return const Scaffold();
-    final total = _lines.map((l) => l.ingredient.nutrFor(l.amount)).sum;
+    final total = _lines.map((l) => l.nutr).sum;
 
     return PopScope(
       canPop: !_dirty,
@@ -248,33 +240,16 @@ class _RecipeEditorState extends ConsumerState<RecipeEditorScreen> {
                 ),
               ),
             for (final l in _lines)
-              ListTile(
-                title: Text(l.ingredient.name),
-                subtitle: Text(
-                  l.ingredient.nutrFor(l.amount).label,
-                  style: mutedStyle(context),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AmountField(
-                      controller: l.controller,
-                      unit: l.ingredient.unit,
-                      onChanged: (v) => setState(() {
-                        l.amount = v;
-                        _dirty = true;
-                      }),
-                    ),
-                    IconButton(
-                      tooltip: 'Remove',
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(() {
-                        _lines.remove(l);
-                        _dirty = true;
-                      }),
-                    ),
-                  ],
-                ),
+              IngredientLineTile(
+                line: l,
+                onAmount: (v) => setState(() {
+                  l.amount = v;
+                  _dirty = true;
+                }),
+                onRemove: () => setState(() {
+                  _lines.remove(l);
+                  _dirty = true;
+                }),
               ),
             ListTile(
               leading: const Icon(Icons.add),

@@ -447,20 +447,43 @@ class AppDatabase extends _$AppDatabase {
     if (!ing.loggableAlone) {
       throw ArgumentError('Only piece or cup ingredients can be logged alone');
     }
-    final id = await into(logEntries).insert(
+    return addIngredientsToDay([(ingredientId, 1)], date, slot, now: now);
+  });
+
+  /// Logs ingredients as one entry with no source recipe. Without a [name] it
+  /// is named after them: "Egg, Toast".
+  Future<int> addIngredientsToDay(
+    List<(int ingredientId, double amount)> lines,
+    String date,
+    Slot slot, {
+    String? name,
+    DateTime? now,
+  }) => transaction(() async {
+    final ids = {for (final (id, _) in lines) id};
+    final byId = {
+      for (final i in await (select(
+        ingredients,
+      )..where((i) => i.id.isIn(ids))).get())
+        i.id: i,
+    };
+    final entryId = await into(logEntries).insert(
       LogEntriesCompanion.insert(
         date: date,
         slot: slot,
-        name: ing.name,
+        name: name ?? ids.map((id) => byId[id]!.name).join(', '),
         sortOrder: Value(await _nextSortOrder(date, slot)),
-        originalLineCount: const Value(1),
+        originalLineCount: Value(lines.length),
       ),
     );
-    await into(logLines).insert(_snapshot(id, ing, 1));
-    await (update(ingredients)..where((i) => i.id.equals(ingredientId))).write(
+    await batch(
+      (b) => b.insertAll(logLines, [
+        for (final (id, amount) in lines) _snapshot(entryId, byId[id]!, amount),
+      ]),
+    );
+    await (update(ingredients)..where((i) => i.id.isIn(ids))).write(
       IngredientsCompanion(lastUsedAt: Value(now ?? DateTime.now())),
     );
-    return id;
+    return entryId;
   });
 
   Future<int> addQuick(

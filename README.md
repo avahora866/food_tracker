@@ -6,6 +6,8 @@ A personal Android app that logs what I eat each day with a good-enough calorie 
 
 - **Day view.** One page per day with Breakfast, Lunch, Dinner and Snack sections, a kcal and protein total per section and for the day. Swipe or use the arrows to change day; tap the title to jump back to today. A day runs from 3am to 3am, so a 1:30am snack counts for the day before. If the app was left in the background past 3am, "Today" moves on when you return to it.
 - **Adding food.** Tap a section to open a searchable picker. It lists saved meals (that section's meals first, then most recently used) and ingredients measured in pieces or cups, which log one at a time. From the same sheet you can make a **Quick add** (name, kcal, optional protein) or a **New meal**, which is saved to My meals and logged straight away.
+- **Adding ingredients as a meal.** **Add ingredients** in the same sheet puts several ingredients together, in any unit and each with its own amount, and logs them as one entry (4 eggs and a toast). Without a name it's called after them ("Egg, Toast"). Nothing is saved to My meals; use "Save as recipe" on the entry if you want to keep it.
+- **Estimates.** Calorie and protein figures are shown with a `~`, because they are estimates and not exact values.
 - **Logged meals are copies.** Logging a meal copies its ingredients and their current values into the day. Editing the meal or an ingredient later never changes past days.
 - **Editing a day's copy.** Change amounts (saved as you type), add or remove ingredients, multiply by a servings factor, reset to the saved meal, or save the copy as a new meal. Entries that differ from what was logged are marked "edited". Swipe left to delete, with Undo.
 - **My meals.** Create, edit, duplicate and delete saved meals, each with an optional default section. Leaving the editor with unsaved changes asks first.
@@ -35,6 +37,7 @@ lib/
   screens/
     today_screen.dart       home: one page per day, four slots
     add_meal_sheet.dart     searchable picker, quick add, new meal
+    log_ingredients_screen.dart  log several ingredients as one entry
     edit_entry_screen.dart  edit one day's copy of a meal
     meals_screen.dart       recipe library
     recipe_editor_screen.dart

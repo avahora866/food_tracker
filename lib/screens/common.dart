@@ -39,6 +39,60 @@ class AmountField extends StatelessWidget {
   );
 }
 
+/// An ingredient and its amount while a meal is being put together.
+class IngredientLine {
+  IngredientLine(this.ingredient, this.amount)
+    : controller = TextEditingController(text: formatAmount(amount));
+
+  final Ingredient ingredient;
+
+  /// Last valid amount typed, for the running total.
+  double amount;
+  final TextEditingController controller;
+
+  Nutr get nutr => ingredient.nutrFor(amount);
+
+  /// The amount as typed, or null if it can't be saved.
+  double? get validAmount {
+    final v = parseAmount(controller.text);
+    return v == null || v <= 0 ? null : v;
+  }
+}
+
+class IngredientLineTile extends StatelessWidget {
+  const IngredientLineTile({
+    super.key,
+    required this.line,
+    required this.onAmount,
+    required this.onRemove,
+  });
+
+  final IngredientLine line;
+  final ValueChanged<double> onAmount;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: Text(line.ingredient.name),
+    subtitle: Text(line.nutr.label, style: mutedStyle(context)),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AmountField(
+          controller: line.controller,
+          unit: line.ingredient.unit,
+          onChanged: onAmount,
+        ),
+        IconButton(
+          tooltip: 'Remove',
+          icon: const Icon(Icons.close),
+          onPressed: onRemove,
+        ),
+      ],
+    ),
+  );
+}
+
 /// Asks for a single line of text. Returns null if cancelled or empty.
 Future<String?> promptText(
   BuildContext context, {

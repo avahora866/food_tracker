@@ -142,12 +142,12 @@ class DayView extends ConsumerWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                '${total.kcal.round()}',
+                estimate(total.kcal),
                 style: Theme.of(context).textTheme.displaySmall,
               ),
               const Text(' kcal'),
               const Spacer(),
-              Text('${total.protein.round()} g protein'),
+              Text('${estimate(total.protein)} g protein'),
             ],
           ),
         ),
