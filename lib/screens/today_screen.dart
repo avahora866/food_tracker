@@ -8,6 +8,7 @@ import '../reminders/reminder_settings_screen.dart';
 import 'add_meal_sheet.dart';
 import 'common.dart';
 import 'edit_entry_screen.dart';
+import 'goals_note.dart';
 import 'meals_screen.dart';
 import '../weight/weight_navigation.dart';
 
@@ -135,22 +136,7 @@ class DayView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '${total.kcal.round()}',
-                style: Theme.of(context).textTheme.displaySmall,
-              ),
-              const Text(' kcal'),
-              const Spacer(),
-              Text('${total.protein.round()} g protein'),
-            ],
-          ),
-        ),
+        GoalsNote(total: total),
         for (final slot in Slot.values)
           _SlotSection(
             day: day,

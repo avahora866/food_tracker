@@ -24,7 +24,7 @@
 - Only one goal set: the other nutrient still shows its total (Task 2).
 - Clearing both goals: the plain totals come back (Task 2).
 - Decimals: eaten + left always equals the goal as displayed (Task 2).
-- Narrow phone with large text: nothing overflows (Task 2).
+- Narrow phone with large text: the note does not overflow (Task 2).
 
 ### Task 1: Store goals
 
@@ -35,11 +35,11 @@
 `protein`), `Stream<Goals?> watchGoals()`,
 `Future<void> saveGoals({double? kcal, double? protein})`, `goalsProvider`.
 
-- [ ] Test: null before saving; saving twice keeps one row with the last
+- [x] Test: null before saving; saving twice keeps one row with the last
   values; upgrading a version 5 database keeps its entries and can save goals.
-- [ ] Run `flutter test test/goals_test.dart`: fails.
-- [ ] Implement, regenerate with `dart run build_runner build`; test passes.
-- [ ] Commit.
+- [x] Run `flutter test test/goals_test.dart`: fails.
+- [x] Implement, regenerate with `dart run build_runner build`; test passes.
+- [x] Commit.
 
 ### Task 2: Show and edit goals
 
@@ -49,8 +49,8 @@
 **Consumes:** Task 1. **Produces:** `GoalsNote({required Nutr total})`,
 `showGoalsDialog(BuildContext, {Goals? initial})`.
 
-- [ ] Widget tests for the copy above, setting, clearing and every Review
+- [x] Widget tests for the copy above, setting, clearing and every Review
   Focus line.
-- [ ] Run them: fail. Implement; they pass.
-- [ ] `flutter test` and `flutter analyze` are clean; check a screenshot.
-- [ ] Update README; commit.
+- [x] Run them: fail. Implement; they pass.
+- [x] `flutter test` and `flutter analyze` are clean; check a screenshot.
+- [x] Update README; commit.

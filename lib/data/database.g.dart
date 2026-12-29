@@ -2970,6 +2970,254 @@ class MealRemindersCompanion extends UpdateCompanion<MealReminder> {
   }
 }
 
+class $DailyGoalsTable extends DailyGoals
+    with TableInfo<$DailyGoalsTable, Goals> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _kcalMeta = const VerificationMeta('kcal');
+  @override
+  late final GeneratedColumn<double> kcal = GeneratedColumn<double>(
+    'kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _proteinMeta = const VerificationMeta(
+    'protein',
+  );
+  @override
+  late final GeneratedColumn<double> protein = GeneratedColumn<double>(
+    'protein',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, kcal, protein];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Goals> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kcal')) {
+      context.handle(
+        _kcalMeta,
+        kcal.isAcceptableOrUnknown(data['kcal']!, _kcalMeta),
+      );
+    }
+    if (data.containsKey('protein')) {
+      context.handle(
+        _proteinMeta,
+        protein.isAcceptableOrUnknown(data['protein']!, _proteinMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Goals map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Goals(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}kcal'],
+      ),
+      protein: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}protein'],
+      ),
+    );
+  }
+
+  @override
+  $DailyGoalsTable createAlias(String alias) {
+    return $DailyGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class Goals extends DataClass implements Insertable<Goals> {
+  final int id;
+
+  /// Null when there is no goal for it.
+  final double? kcal;
+  final double? protein;
+  const Goals({required this.id, this.kcal, this.protein});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || kcal != null) {
+      map['kcal'] = Variable<double>(kcal);
+    }
+    if (!nullToAbsent || protein != null) {
+      map['protein'] = Variable<double>(protein);
+    }
+    return map;
+  }
+
+  DailyGoalsCompanion toCompanion(bool nullToAbsent) {
+    return DailyGoalsCompanion(
+      id: Value(id),
+      kcal: kcal == null && nullToAbsent ? const Value.absent() : Value(kcal),
+      protein: protein == null && nullToAbsent
+          ? const Value.absent()
+          : Value(protein),
+    );
+  }
+
+  factory Goals.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Goals(
+      id: serializer.fromJson<int>(json['id']),
+      kcal: serializer.fromJson<double?>(json['kcal']),
+      protein: serializer.fromJson<double?>(json['protein']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kcal': serializer.toJson<double?>(kcal),
+      'protein': serializer.toJson<double?>(protein),
+    };
+  }
+
+  Goals copyWith({
+    int? id,
+    Value<double?> kcal = const Value.absent(),
+    Value<double?> protein = const Value.absent(),
+  }) => Goals(
+    id: id ?? this.id,
+    kcal: kcal.present ? kcal.value : this.kcal,
+    protein: protein.present ? protein.value : this.protein,
+  );
+  Goals copyWithCompanion(DailyGoalsCompanion data) {
+    return Goals(
+      id: data.id.present ? data.id.value : this.id,
+      kcal: data.kcal.present ? data.kcal.value : this.kcal,
+      protein: data.protein.present ? data.protein.value : this.protein,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Goals(')
+          ..write('id: $id, ')
+          ..write('kcal: $kcal, ')
+          ..write('protein: $protein')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kcal, protein);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Goals &&
+          other.id == this.id &&
+          other.kcal == this.kcal &&
+          other.protein == this.protein);
+}
+
+class DailyGoalsCompanion extends UpdateCompanion<Goals> {
+  final Value<int> id;
+  final Value<double?> kcal;
+  final Value<double?> protein;
+  const DailyGoalsCompanion({
+    this.id = const Value.absent(),
+    this.kcal = const Value.absent(),
+    this.protein = const Value.absent(),
+  });
+  DailyGoalsCompanion.insert({
+    this.id = const Value.absent(),
+    this.kcal = const Value.absent(),
+    this.protein = const Value.absent(),
+  });
+  static Insertable<Goals> custom({
+    Expression<int>? id,
+    Expression<double>? kcal,
+    Expression<double>? protein,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kcal != null) 'kcal': kcal,
+      if (protein != null) 'protein': protein,
+    });
+  }
+
+  DailyGoalsCompanion copyWith({
+    Value<int>? id,
+    Value<double?>? kcal,
+    Value<double?>? protein,
+  }) {
+    return DailyGoalsCompanion(
+      id: id ?? this.id,
+      kcal: kcal ?? this.kcal,
+      protein: protein ?? this.protein,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kcal.present) {
+      map['kcal'] = Variable<double>(kcal.value);
+    }
+    if (protein.present) {
+      map['protein'] = Variable<double>(protein.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('kcal: $kcal, ')
+          ..write('protein: $protein')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2980,6 +3228,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LogLinesTable logLines = $LogLinesTable(this);
   late final $WeightEntriesTable weightEntries = $WeightEntriesTable(this);
   late final $MealRemindersTable mealReminders = $MealRemindersTable(this);
+  late final $DailyGoalsTable dailyGoals = $DailyGoalsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2992,6 +3241,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     logLines,
     weightEntries,
     mealReminders,
+    dailyGoals,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5583,6 +5833,161 @@ typedef $$MealRemindersTableProcessedTableManager =
       MealReminder,
       PrefetchHooks Function()
     >;
+typedef $$DailyGoalsTableCreateCompanionBuilder =
+    DailyGoalsCompanion Function({
+      Value<int> id,
+      Value<double?> kcal,
+      Value<double?> protein,
+    });
+typedef $$DailyGoalsTableUpdateCompanionBuilder =
+    DailyGoalsCompanion Function({
+      Value<int> id,
+      Value<double?> kcal,
+      Value<double?> protein,
+    });
+
+class $$DailyGoalsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyGoalsTable> {
+  $$DailyGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get kcal => $composableBuilder(
+    column: $table.kcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get protein => $composableBuilder(
+    column: $table.protein,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyGoalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyGoalsTable> {
+  $$DailyGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get kcal => $composableBuilder(
+    column: $table.kcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get protein => $composableBuilder(
+    column: $table.protein,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyGoalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyGoalsTable> {
+  $$DailyGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get kcal =>
+      $composableBuilder(column: $table.kcal, builder: (column) => column);
+
+  GeneratedColumn<double> get protein =>
+      $composableBuilder(column: $table.protein, builder: (column) => column);
+}
+
+class $$DailyGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyGoalsTable,
+          Goals,
+          $$DailyGoalsTableFilterComposer,
+          $$DailyGoalsTableOrderingComposer,
+          $$DailyGoalsTableAnnotationComposer,
+          $$DailyGoalsTableCreateCompanionBuilder,
+          $$DailyGoalsTableUpdateCompanionBuilder,
+          (Goals, BaseReferences<_$AppDatabase, $DailyGoalsTable, Goals>),
+          Goals,
+          PrefetchHooks Function()
+        > {
+  $$DailyGoalsTableTableManager(_$AppDatabase db, $DailyGoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<double?> kcal = const Value.absent(),
+                Value<double?> protein = const Value.absent(),
+              }) => DailyGoalsCompanion(id: id, kcal: kcal, protein: protein),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<double?> kcal = const Value.absent(),
+                Value<double?> protein = const Value.absent(),
+              }) => DailyGoalsCompanion.insert(
+                id: id,
+                kcal: kcal,
+                protein: protein,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyGoalsTable, Goals>(table),
+                  BaseReferences<_$AppDatabase, $DailyGoalsTable, Goals>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyGoalsTable,
+      Goals,
+      $$DailyGoalsTableFilterComposer,
+      $$DailyGoalsTableOrderingComposer,
+      $$DailyGoalsTableAnnotationComposer,
+      $$DailyGoalsTableCreateCompanionBuilder,
+      $$DailyGoalsTableUpdateCompanionBuilder,
+      (Goals, BaseReferences<_$AppDatabase, $DailyGoalsTable, Goals>),
+      Goals,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5601,4 +6006,6 @@ class $AppDatabaseManager {
       $$WeightEntriesTableTableManager(_db, _db.weightEntries);
   $$MealRemindersTableTableManager get mealReminders =>
       $$MealRemindersTableTableManager(_db, _db.mealReminders);
+  $$DailyGoalsTableTableManager get dailyGoals =>
+      $$DailyGoalsTableTableManager(_db, _db.dailyGoals);
 }
