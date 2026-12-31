@@ -99,7 +99,6 @@ void main() {
   testWidgets('set goals, then clear them', (tester) async {
     await _boot(tester);
     expect(find.text('95 g protein'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
 
     await tester.tap(find.text('Set goals'));
     await tester.pumpAndSettle();
@@ -111,10 +110,6 @@ void main() {
     expect(find.text('95 / 140 g protein'), findsOneWidget);
     expect(find.text('45 g left'), findsOneWidget);
     expect(find.text('Set goals'), findsNothing);
-    final bars = tester.widgetList<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
-    );
-    expect(bars.first.value, closeTo(0.725, 0.001));
 
     // The note opens the same dialog, filled in.
     await tester.tap(find.text('550 left'));
@@ -150,7 +145,7 @@ void main() {
     await _boot(tester, proteinGoal: 140);
     expect(find.text('1450 kcal'), findsOneWidget);
     expect(find.text('45 g left'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.textContaining('left'), findsOneWidget);
   });
 
   testWidgets('eaten and left add up to the goal shown', (tester) async {

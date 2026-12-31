@@ -66,8 +66,7 @@ class GoalsNote extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _GoalProgress(
-                  label: 'Calories',
+                child: _GoalStatus(
                   unit: 'kcal',
                   eaten: total.kcal.round(),
                   goal: goals?.kcal?.round(),
@@ -76,8 +75,7 @@ class GoalsNote extends ConsumerWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: _GoalProgress(
-                  label: 'Protein',
+                child: _GoalStatus(
                   unit: 'g protein',
                   eaten: total.protein.round(),
                   goal: goals?.protein?.round(),
@@ -92,17 +90,14 @@ class GoalsNote extends ConsumerWidget {
   }
 }
 
-class _GoalProgress extends StatelessWidget {
-  const _GoalProgress({
-    required this.label,
+class _GoalStatus extends StatelessWidget {
+  const _GoalStatus({
     required this.unit,
     required this.eaten,
     required this.goal,
     required this.status,
   });
 
-  /// Names the bar for screen readers.
-  final String label;
   final String unit;
 
   /// Whole numbers, so that eaten and left add up to the goal on screen.
@@ -119,17 +114,8 @@ class _GoalProgress extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(goal == null ? '$eaten $unit' : '$eaten / $goal $unit'),
-        if (goal != null) ...[
-          const SizedBox(height: 4),
-          LinearProgressIndicator(
-            value: (eaten / goal).clamp(0.0, 1.0),
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(2),
-            semanticsLabel: label,
-          ),
-          const SizedBox(height: 2),
+        if (goal != null)
           Text(status(goal - eaten), style: mutedStyle(context)),
-        ],
       ],
     );
   }
