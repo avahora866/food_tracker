@@ -105,6 +105,19 @@ class MealReminders extends Table {
   Set<Column> get primaryKey => {slot};
 }
 
+/// Daily targets, the same for every day. Holds at most one row.
+@DataClassName('Goals')
+class DailyGoals extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+
+  /// Null when there is no goal for it.
+  RealColumn get kcal => real().nullable()();
+  RealColumn get protein => real().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 // ---------------------------------------------------------------- views
 
 extension RecipeManualNutr on Recipe {
@@ -178,6 +191,7 @@ class DeletedEntry {
     LogLines,
     WeightEntries,
     MealReminders,
+    DailyGoals,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -185,7 +199,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'food_tracker'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -205,6 +219,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(recipes, recipes.manualKcal);
         await m.addColumn(recipes, recipes.manualProtein);
         await m.createTable(mealReminders);
+      }
+      if (from < 6) {
+        await m.createTable(dailyGoals);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
@@ -623,6 +640,16 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> saveMealReminder(MealReminder r) =>
       into(mealReminders).insertOnConflictUpdate(r);
+
+  // ---------------------------------------------------------- goals
+
+  Stream<Goals?> watchGoals() => select(dailyGoals).watchSingleOrNull();
+
+  /// Replaces both goals; null clears one.
+  Future<void> saveGoals({double? kcal, double? protein}) =>
+      into(dailyGoals).insertOnConflictUpdate(
+        Goals(id: 1, kcal: kcal, protein: protein).toCompanion(false),
+      );
 
   /// Which meals have something logged, from [fromDate] ("yyyy-MM-dd") on.
   Stream<Set<(String, Slot)>> watchLoggedSlots(String fromDate) =>

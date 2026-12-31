@@ -27,6 +27,11 @@ final weightsProvider = StreamProvider<List<WeightEntry>>(
   (ref) => ref.watch(databaseProvider).watchWeights(),
 );
 
+/// Daily calorie and protein goals; null until first set.
+final goalsProvider = StreamProvider<Goals?>(
+  (ref) => ref.watch(databaseProvider).watchGoals(),
+);
+
 /// Reminder settings for every meal that can have one.
 final mealRemindersProvider = StreamProvider<List<MealReminder>>(
   (ref) => ref
