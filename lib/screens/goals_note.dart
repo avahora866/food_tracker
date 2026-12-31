@@ -56,28 +56,33 @@ class GoalsNote extends ConsumerWidget {
     }
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: edit,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _GoalRow(
-                label: 'Calories',
-                unit: 'kcal',
-                eaten: total.kcal.round(),
-                goal: goals?.kcal?.round(),
-                status: (left) => left < 0 ? '${-left} over' : '$left left',
+              Expanded(
+                child: _GoalProgress(
+                  label: 'Calories',
+                  unit: 'kcal',
+                  eaten: total.kcal.round(),
+                  goal: goals?.kcal?.round(),
+                  status: (left) => left < 0 ? '${-left} over' : '$left left',
+                ),
               ),
-              const SizedBox(height: 16),
-              _GoalRow(
-                label: 'Protein',
-                unit: 'g',
-                eaten: total.protein.round(),
-                goal: goals?.protein?.round(),
-                status: (left) => left <= 0 ? 'Goal reached' : '$left g left',
+              const SizedBox(width: 16),
+              Expanded(
+                child: _GoalProgress(
+                  label: 'Protein',
+                  unit: 'g protein',
+                  eaten: total.protein.round(),
+                  goal: goals?.protein?.round(),
+                  status: (left) => left <= 0 ? 'Goal reached' : '$left g left',
+                ),
               ),
             ],
           ),
@@ -87,8 +92,8 @@ class GoalsNote extends ConsumerWidget {
   }
 }
 
-class _GoalRow extends StatelessWidget {
-  const _GoalRow({
+class _GoalProgress extends StatelessWidget {
+  const _GoalProgress({
     required this.label,
     required this.unit,
     required this.eaten,
@@ -96,6 +101,7 @@ class _GoalRow extends StatelessWidget {
     required this.status,
   });
 
+  /// Names the bar for screen readers.
   final String label;
   final String unit;
 
@@ -112,29 +118,17 @@ class _GoalRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Wraps when large text doesn't fit on one line.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
-          children: [
-            Text(label, style: Theme.of(context).textTheme.titleSmall),
-            Text(goal == null ? '$eaten $unit' : '$eaten / $goal $unit'),
-          ],
-        ),
+        Text(goal == null ? '$eaten $unit' : '$eaten / $goal $unit'),
         if (goal != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           LinearProgressIndicator(
             value: (eaten / goal).clamp(0.0, 1.0),
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(4),
+            minHeight: 4,
+            borderRadius: BorderRadius.circular(2),
             semanticsLabel: label,
           ),
-          const SizedBox(height: 4),
-          Text(
-            status(goal - eaten),
-            textAlign: TextAlign.end,
-            style: mutedStyle(context),
-          ),
+          const SizedBox(height: 2),
+          Text(status(goal - eaten), style: mutedStyle(context)),
         ],
       ],
     );

@@ -108,7 +108,7 @@ void main() {
     await _save(tester);
     expect(find.text('1450 / 2000 kcal'), findsOneWidget);
     expect(find.text('550 left'), findsOneWidget);
-    expect(find.text('95 / 140 g'), findsOneWidget);
+    expect(find.text('95 / 140 g protein'), findsOneWidget);
     expect(find.text('45 g left'), findsOneWidget);
     expect(find.text('Set goals'), findsNothing);
     final bars = tester.widgetList<LinearProgressIndicator>(
